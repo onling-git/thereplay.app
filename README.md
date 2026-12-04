@@ -103,9 +103,11 @@ result before starting a generation trace or AI request. Failed paid V4 attempts
 have a six-hour automatic retry cooldown; explicit single-report regeneration
 can bypass this cooldown, but not the staging or English-team restrictions.
 
-Run 1 uses OpenAI `gpt-4o-mini` unless `INTERPRETATION_MODEL` overrides it.
+Run 1 uses OpenAI `gpt-6-luna` unless `INTERPRETATION_MODEL` overrides it.
 The V4 final reporter defaults to Claude (`CLAUDE_REPORT_MODEL`, default
-`claude-opus-5-5`); its preparation and interpretation stages are not cached.
+`claude-opus-5-5`). Provider-side prompt caching may affect request costs.
+An existing `INTERPRETATION_MODEL` environment setting takes precedence over
+the default and must be updated separately when deploying the model change.
 
 V4 publication and staging entry points share a MongoDB-backed match/team claim.
 Concurrent generation returns HTTP 409 before duplicate AI work starts. Claims
@@ -120,6 +122,13 @@ Reporter posts are no longer collected for matches or supplied to report
 generation. The separate TwitterAPI.io hashtag feed and X report publishing
 remain independent. Previously collected posts and embedded copies remain
 subject to the existing retention policy; old article text is not rewritten.
+X report publishing defaults to Southampton (Sportmonks team ID 65) only.
+`X_REPORT_ALLOWED_TEAM_IDS` can explicitly list additional numeric IDs, separated
+by commas. Only allowed teams are queued or sent; already-pending reports for
+other teams remain pending and could post if those teams are later allowed.
+Invalid allowlists prevent X posting but do not prevent reports from being saved.
+The global `X_REPORT_PUBLISH_MODE` still defaults to `off`; this does not enable
+live posting or affect the fan feed.
 If an old article is regenerated, stored embedded copies remain historical
 records until expiry; they are not sources for the regenerated article.
 Home and away reports run concurrently.
@@ -138,6 +147,37 @@ failures on the next sweep, and clears existing expired data after deployment.
 Deletion is asynchronous (normally within a minute while the service is running);
 this policy applies to the live database, not historical database backups.
 The tweet provider is unchanged.
+
+### On-demand staging team refresh
+
+`backend/scripts/refresh_staging_team_data.js` copies Southampton (65) and
+Notts County (98) fixtures and linked team-perspective reports for their latest
+domestic season from `fulltime` into `fulltime-staging`. It uses the season
+name of each team's latest domestic match through today and includes matching
+cup fixtures. It does not generate reports, modify production, change staging
+coverage settings, or copy creator accounts/comments. Copied reports omit X
+publication state and creator-comment IDs; other staging report links remain
+in place. Existing staging match data is refreshed from production.
+
+Set `PRODUCTION_READ_URI` and `STAGING_WRITE_URI` privately in the shell; use
+a read-only production database account and a staging-only write account. Do
+not commit or print credentials. From `backend`, run:
+
+```
+node scripts/refresh_staging_team_data.js
+node scripts/refresh_staging_team_data.js --apply
+```
+
+The first command is a read-only preview. The second requires an interactive
+terminal if staging reports conflict: it shows both headlines and asks whether
+to keep or replace each report, or quit before any writes. A later refresh will
+also ask about reports copied previously. Database names, linked reports and
+duplicate records are checked before writing. A concurrent report change
+aborts a replacement; the refresh is not transactional, so an error during
+application may leave earlier writes completed. Review the error and rerun.
+Staging must already have the teams and appropriate public coverage enabled;
+league tables, other teams' reports and production creator comments are not
+copied. Staging report generation remains disabled.
 
 Matches finishing after extra time (`AET`) or penalties (`FT_PEN`/`FTP`) count as
 finished for the instant trigger, missing-report monitors, the backup sweep and

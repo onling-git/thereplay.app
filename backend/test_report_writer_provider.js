@@ -381,9 +381,32 @@ test('Run 1 records its OpenAI model and usage, including cached prompt details'
   mock.method(client.chat.completions, 'create', async () => ({ id: 'run1-request', usage, choices: [{ message: { content: '{}' }, finish_reason: 'stop' }] }));
   await interpretMatch({ match: { score: { home: 0, away: 0 } }, teamFocus: 'Home', teamSide: 'home', trace });
   assert.equal(trace.provider, 'openai');
-  assert.equal(trace.model, process.env.INTERPRETATION_MODEL || 'gpt-4o-mini');
+  assert.equal(trace.model, process.env.INTERPRETATION_MODEL || 'gpt-6-luna');
   assert.deepEqual(trace.requests[0].usage, usage);
   assert.equal(trace.requests[0].request_id, 'run1-request');
+});
+
+test('Run 1 uses compatible Luna request parameters and preserves legacy overrides', async () => {
+  delete process.env.INTERPRETATION_MODEL;
+  const create = mock.method(client.chat.completions, 'create', async () => ({
+    choices: [{ message: { content: '{}' }, finish_reason: 'stop' }]
+  }));
+  const args = { match: { score: { home: 0, away: 0 } }, teamFocus: 'Home', teamSide: 'home' };
+  await interpretMatch(args);
+  const luna = create.mock.calls[0].arguments[0];
+  assert.equal(luna.model, 'gpt-6-luna');
+  assert.equal(luna.reasoning_effort, 'none');
+  assert.equal(luna.max_completion_tokens, 3000);
+  assert.equal(luna.temperature, undefined);
+  assert.equal(luna.max_tokens, undefined);
+  process.env.INTERPRETATION_MODEL = 'gpt-4o-mini';
+  await interpretMatch(args);
+  const legacy = create.mock.calls[1].arguments[0];
+  assert.equal(legacy.model, 'gpt-4o-mini');
+  assert.equal(legacy.temperature, 0.3);
+  assert.equal(legacy.max_tokens, 3000);
+  create.mock.mockImplementation(async () => ({ choices: [{ message: { content: '{}' }, finish_reason: 'length' }] }));
+  await assert.rejects(interpretMatch(args), /exceeded the completion token limit/);
 });
 
 test('V4 provider finish, assist and score progression override conflicting Run 1 details', () => {

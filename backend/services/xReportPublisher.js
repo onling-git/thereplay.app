@@ -67,11 +67,21 @@ function publishMode() {
   return mode;
 }
 
+function allowedTeamIds() {
+  const value = process.env.X_REPORT_ALLOWED_TEAM_IDS;
+  if (value === undefined) return [65];
+  const parts = value.split(',').map(part => part.trim());
+  if (!parts.length || parts.some(part => !/^[1-9]\d*$/.test(part) || !Number.isSafeInteger(Number(part)))) {
+    throw new Error('X_REPORT_ALLOWED_TEAM_IDS must contain comma-separated positive team IDs');
+  }
+  return [...new Set(parts.map(Number))];
+}
+
 async function publishReport(reportId) {
   const mode = publishMode();
   if (mode === 'off') return;
   const report = await Report.findOneAndUpdate(
-    { _id: reportId, 'x_publication.state': 'pending', 'x_publication.mode': mode },
+    { _id: reportId, team_id: { $in: allowedTeamIds() }, 'x_publication.state': 'pending', 'x_publication.mode': mode },
     { $set: { 'x_publication.state': 'sending', 'x_publication.started_at': new Date() }, $inc: { 'x_publication.attempts': 1 } },
     { new: true }
   ).lean();
@@ -141,11 +151,11 @@ async function processPendingReports() {
   });
   if (stale.modifiedCount) console.error(`[x-publishing] ${stale.modifiedCount} interrupted posts require reconciliation`);
   const reports = await Report.find({
-    'x_publication.state': 'pending', 'x_publication.mode': mode,
+    team_id: { $in: allowedTeamIds() }, 'x_publication.state': 'pending', 'x_publication.mode': mode,
     'x_publication.queued_at': { $lte: new Date(Date.now() - 30000) },
     $or: [{ 'x_publication.retry_at': { $exists: false } }, { 'x_publication.retry_at': { $lte: new Date() } }]
   }).sort({ 'x_publication.queued_at': 1 }).limit(10).select('_id').lean();
   for (const report of reports) await publishReport(report._id);
 }
 
-module.exports = { authorization, composePost, publishMode, publishReport, processPendingReports };
+module.exports = { authorization, composePost, publishMode, allowedTeamIds, publishReport, processPendingReports };

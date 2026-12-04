@@ -6,7 +6,7 @@ const Match = require('./models/Match');
 const Team = require('./models/Team');
 const coverage = require('./services/coveragePolicy');
 const publisher = require('./services/xReportPublisher');
-const keys = ['X_REPORT_PUBLISH_MODE', 'X_REPORT_ALLOW_STAGING_LIVE', 'X_REPORT_SITE_URL', 'NODE_ENV', 'RAILWAY_ENVIRONMENT_NAME', 'X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET'];
+const keys = ['X_REPORT_PUBLISH_MODE', 'X_REPORT_ALLOWED_TEAM_IDS', 'X_REPORT_ALLOW_STAGING_LIVE', 'X_REPORT_SITE_URL', 'NODE_ENV', 'RAILWAY_ENVIRONMENT_NAME', 'X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET'];
 const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
 afterEach(() => {
   mock.restoreAll();
@@ -17,6 +17,7 @@ afterEach(() => {
 });
 
 function setup(mode) {
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = '1';
   process.env.X_REPORT_PUBLISH_MODE = mode;
   process.env.NODE_ENV = 'production';
   delete process.env.RAILWAY_ENVIRONMENT_NAME;
@@ -30,6 +31,34 @@ function setup(mode) {
   return update;
 }
 
+test('report publishing defaults to Southampton and validates overrides', () => {
+  delete process.env.X_REPORT_ALLOWED_TEAM_IDS;
+  assert.deepEqual(publisher.allowedTeamIds(), [65]);
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = '65, 123,65';
+  assert.deepEqual(publisher.allowedTeamIds(), [65, 123]);
+  for (const invalid of ['', '65,', '0', '65,nope']) {
+    process.env.X_REPORT_ALLOWED_TEAM_IDS = invalid;
+    assert.throws(() => publisher.allowedTeamIds(), /positive team IDs/);
+  }
+});
+
+test('claim and pending queue are restricted to the configured teams', async () => {
+  process.env.X_REPORT_PUBLISH_MODE = 'live';
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = '65';
+  process.env.NODE_ENV = 'production';
+  delete process.env.RAILWAY_ENVIRONMENT_NAME;
+  mock.method(Report, 'findOneAndUpdate', filter => {
+    assert.deepEqual(filter.team_id, { $in: [65] });
+    return { lean: async () => null };
+  });
+  mock.method(Report, 'updateMany', async () => ({ modifiedCount: 0 }));
+  mock.method(Report, 'find', filter => {
+    assert.deepEqual(filter.team_id, { $in: [65] });
+    return { sort: () => ({ limit: () => ({ select: () => ({ lean: async () => [] }) }) }) };
+  });
+  await publisher.publishReport('other-team');
+  await publisher.processPendingReports();
+});
 test('composes a bounded post with team hashtag and report URL', () => {
   const text = publisher.composePost({ team_slug: 'home', match_id: 123, headline: 'A'.repeat(300) }, { twitter: { hashtag: '#HOME' } }, 'https://thereplay.app');
   assert.match(text, /#HOME\nhttps:\/\/thereplay\.app\/home\/match\/123\/report$/);

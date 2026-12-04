@@ -12,7 +12,7 @@ const { saveReportToDatabase } = require('./controllers/reportControllerV2');
 const envKeys = [
   'NODE_ENV', 'RAILWAY_ENVIRONMENT_NAME', 'REPORTER_TWEET_PROVIDER',
   'X_API_BEARER_TOKEN', 'X_REPORTER_FALLBACK_ENABLED', 'TWITTERAPI_KEY',
-  'X_REPORT_PUBLISH_MODE', 'X_REPORT_SITE_URL'
+  'X_REPORT_PUBLISH_MODE', 'X_REPORT_ALLOWED_TEAM_IDS', 'X_REPORT_SITE_URL'
 ];
 const originalEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
 
@@ -27,6 +27,7 @@ afterEach(() => {
 test('staging fixture saves a report and produces a dry-run post after linking the match', async () => {
   process.env.NODE_ENV = 'staging';
   process.env.X_REPORT_PUBLISH_MODE = 'dry-run';
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = '1';
   process.env.X_REPORT_SITE_URL = 'https://staging.example.com';
   const match = {
     match_id: 123, home_team: 'Fixture Team', away_team: 'Visitors',
@@ -92,6 +93,7 @@ test('updating a report replaces tracked creator evidence', async () => {
     match_id: 123, team_id: 1, team_slug: 'fixture-team', creator_comment_ids: ['old'],
     embedded_tweets: [historicalTweet], generated: { embedded_tweets: [historicalTweet] }
   });
+
   mock.method(Match, 'findOne', () => ({ lean: async () => match }));
   mock.method(Report, 'findOne', async () => existing);
   mock.method(existing, 'save', async () => existing);
@@ -107,4 +109,25 @@ test('updating a report replaces tracked creator evidence', async () => {
   delete report.creator_comment_ids;
   const cleared = await saveReportToDatabase({ report, matchId: 123, teamSlug: 'fixture-team', metadata: {} });
   assert.deepEqual(cleared.creator_comment_ids, []);
+});
+
+test('other teams and invalid X settings never prevent saving reports or enqueue posts', async () => {
+  process.env.X_REPORT_PUBLISH_MODE = 'live';
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = '65';
+  const match = {
+    match_id: 123, home_team: 'Fixture Team', away_team: 'Visitors',
+    teams: { home: { team_id: 1, team_slug: 'fixture-team' }, away: { team_id: 2, team_slug: 'visitors' } },
+    score: { home: 2, away: 1 }, events: []
+  };
+  const report = { team_slug: 'fixture-team', team_name: 'Fixture Team', headline: 'Win',
+    summary_paragraphs: ['Report.'], key_moments: [], commentary: [], sources: [], embedded_tweets: [], meta: {} };
+  mock.method(Match, 'findOne', () => ({ lean: async () => match }));
+  mock.method(Match, 'updateOne', async () => ({ matchedCount: 1 }));
+  mock.method(Report, 'findOne', async () => null);
+  const create = mock.method(Report, 'create', async document => new Report(document));
+  await saveReportToDatabase({ report, matchId: 123, teamSlug: 'fixture-team', metadata: {} });
+  assert.equal(create.mock.calls[0].arguments[0].x_publication, undefined);
+  process.env.X_REPORT_ALLOWED_TEAM_IDS = 'invalid';
+  await saveReportToDatabase({ report, matchId: 123, teamSlug: 'fixture-team', metadata: {} });
+  assert.equal(create.mock.calls[1].arguments[0].x_publication, undefined);
 });

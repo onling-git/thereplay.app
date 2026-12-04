@@ -146,6 +146,17 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     competition: metadata.competition,
     stage: metadata.stage
   });
+
+  let xPublication;
+  if (process.env.X_REPORT_PUBLISH_MODE === 'live' || process.env.X_REPORT_PUBLISH_MODE === 'dry-run') {
+    try {
+      if (require('../services/xReportPublisher').allowedTeamIds().includes(Number(teamId))) {
+        xPublication = { state: 'pending', mode: process.env.X_REPORT_PUBLISH_MODE, queued_at: new Date() };
+      }
+    } catch (error) {
+      console.error('[x-publishing] Report saved without X publication:', error.message);
+    }
+  }
   
   // Create new report document with both top-level AND generated.* fields for backwards compatibility
   const reportDoc = await Report.create({
@@ -178,9 +189,7 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     },
     
     meta: report.meta,
-    ...(process.env.X_REPORT_PUBLISH_MODE === 'live' || process.env.X_REPORT_PUBLISH_MODE === 'dry-run'
-      ? { x_publication: { state: 'pending', mode: process.env.X_REPORT_PUBLISH_MODE, queued_at: new Date() } }
-      : {}),
+    ...(xPublication ? { x_publication: xPublication } : {}),
     json_ld: jsonLd,
     keywords: keywords,
     created_at: new Date(),

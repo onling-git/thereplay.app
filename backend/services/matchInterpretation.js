@@ -157,7 +157,7 @@ async function interpretMatch({
   };
 
   const prompt = buildInterpretationPrompt(evidence, teamFocus);
-  const model = process.env.INTERPRETATION_MODEL || 'gpt-4o-mini';
+  const model = process.env.INTERPRETATION_MODEL || 'gpt-6-luna';
   const systemPrompt = 'You are a match analyst extracting narrative structure from match data. Return only JSON.';
   const runStartedAt = new Date();
 
@@ -180,8 +180,9 @@ async function interpretMatch({
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt }
       ],
-      temperature: 0.3,
-      max_tokens: 3000,
+      ...(model.startsWith('gpt-6-')
+        ? { reasoning_effort: 'none', max_completion_tokens: 3000 }
+        : { temperature: 0.3, max_tokens: 3000 }),
       response_format: { type: 'json_object' }
     });
     recordReportRequest(trace, { provider: 'openai', model, startedAt: runStartedAt, response: completion });
@@ -190,6 +191,9 @@ async function interpretMatch({
     throw error;
   }
 
+  if (completion.choices?.[0]?.finish_reason === 'length') {
+    throw new Error('Interpretation output exceeded the completion token limit');
+  }
   const text = completion.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error('No interpretation output from model');
   let interpretation;
