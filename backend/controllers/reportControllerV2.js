@@ -93,9 +93,9 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     existingReport.summary_paragraphs = report.summary_paragraphs;
     existingReport.key_moments = report.key_moments;
     existingReport.commentary = report.commentary;
+    existingReport.creator_comment_ids = report.creator_comment_ids || [];
     existingReport.player_of_the_match = report.player_of_the_match;
     existingReport.sources = report.sources;
-    existingReport.embedded_tweets = report.embedded_tweets;
     existingReport.content = report.content;
     existingReport.team_name = report.team_name;
     existingReport.competition = report.competition;
@@ -110,11 +110,9 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     existingReport.generated.commentary = report.commentary;
     existingReport.generated.player_of_the_match = report.player_of_the_match;
     existingReport.generated.sources = report.sources;
-    existingReport.generated.embedded_tweets = report.embedded_tweets;
     
     
     // Mark as modified (important for nested objects/arrays in Mongoose)
-    existingReport.markModified('embedded_tweets');
     existingReport.markModified('sources');
     existingReport.markModified('meta');
     existingReport.markModified('generated');
@@ -161,6 +159,7 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     summary_paragraphs: report.summary_paragraphs,
     key_moments: report.key_moments,
     commentary: report.commentary,
+    creator_comment_ids: report.creator_comment_ids || [],
     player_of_the_match: report.player_of_the_match,
     sources: report.sources,
     embedded_tweets: report.embedded_tweets,

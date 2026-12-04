@@ -8,6 +8,8 @@ import Breadcrumbs from "../components/Breadcrumbs/Breadcrumbs";
 import LiveMatchStructuredData from "../components/LiveMatchStructuredData";
 import { isDismissalEvent, prepareLiveComments } from "../utils/liveCommentary";
 import { getPlayerLineupEvents, getPlayerLineupEventDetails } from "../utils/lineupEvents";
+import { useAuth } from "../contexts/AuthContext";
+import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview } from "../api/creator";
 import "./css/MatchReport.css";
 import "./css/matchLive.css";
 
@@ -34,7 +36,97 @@ export default function MatchLive() {
   const [loadingStandings, setLoadingStandings] = useState(false);
   const [matchSchema, setMatchSchema] = useState(null);
   const [matchSchemaError, setMatchSchemaError] = useState(false);
+  const { user } = useAuth();
+  const [creatorComments, setCreatorComments] = useState([]);
+  const [creatorEnabled, setCreatorEnabled] = useState(false);
+  const [creatorError, setCreatorError] = useState("");
+  const [creatorRefreshError, setCreatorRefreshError] = useState("");
+  const [creatorText, setCreatorText] = useState("");
+  const [creatorBusy, setCreatorBusy] = useState(false);
+  const [creatorRefresh, setCreatorRefresh] = useState(0);
+  const [creatorReview, setCreatorReview] = useState(null);
 
+  useEffect(() => {
+    setCreatorText("");
+    setCreatorComments([]);
+    setCreatorEnabled(false);
+    setCreatorError("");
+    setCreatorRefreshError("");
+    setCreatorReview(null);
+  }, [matchId]);
+
+  useEffect(() => {
+    let active = true;
+    let timer;
+    let requestNumber = 0;
+    const refresh = async () => {
+      const current = ++requestNumber;
+      try {
+        const result = await getCreatorComments(matchId);
+        if (!active || current !== requestNumber) return;
+        setCreatorComments(result.comments);
+        setCreatorEnabled(true);
+        setCreatorRefreshError("");
+      } catch (error) {
+        if (!active || current !== requestNumber) return;
+        if (error.status === 404) {
+          setCreatorEnabled(false);
+          setCreatorComments([]);
+          clearInterval(timer);
+        } else {
+          setCreatorRefreshError("Creator commentary could not be refreshed.");
+          console.error("Creator commentary refresh failed:", error);
+        }
+      }
+    };
+    refresh();
+    timer = setInterval(refresh, 10000);
+    return () => { active = false; clearInterval(timer); };
+  }, [matchId, creatorRefresh]);
+
+  const saveCreatorComment = async (event) => {
+    event.preventDefault();
+    if (creatorBusy || !creatorText.trim()) return;
+    setCreatorBusy(true);
+    setCreatorError("");
+    try {
+      await publishCreatorComment(matchId, teamSlug, creatorText.trim());
+      setCreatorText("");
+      setCreatorRefresh((current) => current + 1);
+    } catch (error) {
+      setCreatorError(error.message);
+    } finally {
+      setCreatorBusy(false);
+    }
+  };
+
+  const removeCreatorComment = async (id) => {
+    if (creatorBusy) return;
+    setCreatorBusy(true);
+    setCreatorError("");
+    try {
+      await hideCreatorComment(id);
+      setCreatorRefresh((current) => current + 1);
+      try {
+        setCreatorReview(await getCreatorReview(matchId));
+      } catch (error) {
+        setCreatorError("Comment hidden, but affected reports could not be checked. Use the review button to try again.");
+      }
+    } catch (error) {
+      setCreatorError(error.message);
+    } finally {
+      setCreatorBusy(false);
+    }
+  };
+
+  const loadCreatorReview = async () => {
+    setCreatorError("");
+    try {
+      setCreatorReview(await getCreatorReview(matchId));
+    } catch (error) {
+      setCreatorError(error.message);
+    }
+  };
 
   // Debug specific match
   
@@ -657,6 +749,31 @@ export default function MatchLive() {
       <div className="tab-content">
         {activeTab === "commentary" && (
           <div className="tab-panel commentary-panel">
+            {creatorEnabled && user?.role === "super_admin" && (
+              <>
+                <form className="creator-comment-form" onSubmit={saveCreatorComment}>
+                  <label htmlFor="creator-comment">Add your match commentary</label>
+                  <textarea id="creator-comment" maxLength={2000} value={creatorText}
+                    onChange={(event) => setCreatorText(event.target.value)} />
+                  <button type="submit" disabled={creatorBusy || !creatorText.trim()}>Publish commentary</button>
+                </form>
+                <button type="button" onClick={loadCreatorReview}>Check reports affected by hidden comments</button>
+                {creatorReview && (
+                  <div role="status">
+                    <p>Reports below received hidden comments as evidence and need review; hiding a comment does not change a report. A report still generating may appear later, so check again.</p>
+                    {creatorReview.reports.length === 0 && creatorReview.drafts.length === 0 && <p>No affected reports found.</p>}
+                    {creatorReview.reports.map((report) => (
+                      <p key={`report:${report.team_slug}`}>
+                        <Link to={`/${report.team_slug}/match/${report.match_id}/report`}>{report.headline || `${report.team_slug} report`}</Link>
+                      </p>
+                    ))}
+                    {creatorReview.drafts.map((draft) => <p key={`draft:${draft.team_slug}`}>Draft to review: {draft.headline || draft.team_slug}</p>)}
+                  </div>
+                )}
+              </>
+            )}
+            {creatorError && <p role="alert">{creatorError}</p>}
+            {creatorRefreshError && <p role="alert">{creatorRefreshError}</p>}
             <ul className="comments-list">
               {(() => {
                 const usedEventIds = new Set(); // Track used events to prevent duplicates
@@ -755,7 +872,44 @@ export default function MatchLive() {
                   }
                 });
 
-                return deduplicatedComments.map((c, i) => {
+                const timeline = creatorComments.length === 0 ? deduplicatedComments : [
+                  ...deduplicatedComments,
+                  ...creatorComments.map((comment) => ({ ...comment, creator_comment: true })),
+                ].sort((a, b) => {
+                  const isFinal = (comment) => {
+                    if (comment.creator_comment) return false;
+                    const text = String(comment.comment || comment.comment_text || "").toLowerCase();
+                    return text.includes("game finishes") || (text.includes("that's all") && text.includes("finishes"));
+                  };
+                  if (isFinal(a) !== isFinal(b)) return isFinal(a) ? -1 : 1;
+                  const am = a.minute == null ? -1 : Number(a.minute);
+                  const bm = b.minute == null ? -1 : Number(b.minute);
+                  if (am !== bm) return bm - am;
+                  const ae = Number(a.extra_minute || 0);
+                  const be = Number(b.extra_minute || 0);
+                  if (ae !== be) return be - ae;
+                  if (a.creator_comment && b.creator_comment) return new Date(b.created_at) - new Date(a.created_at);
+                  if (a.creator_comment !== b.creator_comment) return a.creator_comment ? -1 : 1;
+                  return Number(b.order || 0) - Number(a.order || 0);
+                });
+                return timeline.map((c, i) => {
+                  if (c.creator_comment) {
+                    return (
+                      <li key={`creator:${c.id}`} className="card creator-comment">
+                        <div className="creator-comment-meta">
+                          <strong>{c.author_name}</strong>
+                          <span>
+                            {c.minute != null && <>{c.minute}{c.extra_minute ? `+${c.extra_minute}` : ""}&apos; &middot; </>}
+                            <time dateTime={c.created_at}>{new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                          </span>
+                        </div>
+                        <p>{c.text}</p>
+                        {user?.role === "super_admin" && (
+                          <button type="button" disabled={creatorBusy} onClick={() => removeCreatorComment(c.id)}>Hide comment</button>
+                        )}
+                      </li>
+                    );
+                  }
                   const key =
                     (c &&
                       (c.order != null

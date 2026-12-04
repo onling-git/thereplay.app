@@ -28,10 +28,10 @@ router.post('/x-fixture', (req, res, next) => {
       console.error('[x-fixture] Diagnostic failed:', error.message, stderr);
       return res.status(500).json({ ok: false, error: 'Fixture diagnostic failed; see Railway logs' });
     }
-    console.info('[x-fixture] Isolated reporter and publication fixtures passed');
+    console.info('[x-fixture] Isolated publication fixtures passed');
     return res.json({
       ok: true,
-      tests: ['reporter collection with mocked X response', 'report save and dry-run publication'],
+      tests: ['report save and dry-run publication'],
       isolation: 'No database connection or X request'
     });
   });

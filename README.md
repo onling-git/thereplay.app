@@ -116,16 +116,16 @@ The single-report generate endpoint remains an intentional regeneration action;
 staging generation remains explicit. No migration or historical regeneration
 is performed by this change.
 
-Reporter tweets are collected immediately for the focused team, without an
-additional wait. Home and away reports run concurrently. The former five-minute
-tweet-backfill regeneration job is removed: a missing or unused tweet is not a
-reason to rerun the AI pipeline. Report `meta.social_evidence` and generation
-traces distinguish available, usable and embedded tweets, with
-`generated_without_usable_tweets` identifying articles written without usable
-reporter evidence. This is diagnostic metadata, not a public warning badge.
+Reporter posts are no longer collected for matches or supplied to report
+generation. The separate TwitterAPI.io hashtag feed and X report publishing
+remain independent. Previously collected posts and embedded copies remain
+subject to the existing retention policy; old article text is not rewritten.
+If an old article is regenerated, stored embedded copies remain historical
+records until expiry; they are not sources for the regenerated article.
+Home and away reports run concurrently.
 The two-minute final-whistle-to-publication goal is not a guaranteed deadline:
 match-status polling currently runs every two minutes, followed by provider
-collection and AI latency. No intentional tweet delay is added.
+match data preparation and AI latency.
 
 Tweet retention is 30 days from the original post's `created_at`, not its fetch
 date. A startup cleanup and one-minute sweep delete expired tweet records and
@@ -153,6 +153,12 @@ and cached/reasoning details when supplied. Missing usage is null, not zero;
 exact currency costs are not inferred from absent usage or hardcoded pricing.
 Internal HTTP callers identify their trigger with `x-report-trigger`.
 
+The instructions in `backend/report-context` separate interpretation, output
+shape, editorial rules, style and creator evidence. Match and team data are
+assembled dynamically in code, not stored as static facts in these files.
+Changes to context files apply on process restart and must be tested with
+representative matches. Prompt hashes and versions are retained in traces.
+
 Only the V4 final writer's stable editorial instructions use Claude's explicit
 five-minute prefix cache. Club identity and the complete indented dossier follow
 the breakpoint. Read/write usage must be measured after deployment; concurrent
@@ -161,6 +167,42 @@ report-guidance block are deliberately unchanged pending a separate quality
 review. Batch processing is not enabled. Score validation allows winner-first
 and club-perspective scores and does not demand a literal score where prose
 already describes the result; explicit contradictory final scores still repair.
+
+## Creator commentary pilot
+
+Creator commentary is an experimental, super-admin-only pilot and is disabled
+unless the backend has `CREATOR_COMMENTARY_ENABLED=true`. When enabled, a
+signed-in super admin can publish a comment from a covered team's match
+commentary page, and can hide a published comment. Comments are stored
+separately from provider commentary and displayed in the timeline with the
+author's display name, match minute when available, and posting time. The page
+refreshes creator comments every ten seconds. Setting the flag to anything
+other than `true` disables the endpoints without deleting existing comments.
+
+When the flag is enabled, V4 report generation supplies up to 20 of the latest
+published comments for the focused match and team to both the interpreter
+and report writer. Source-linked creator observations from the interpreter are
+also included in the writer dossier.
+Only comments published by the report generation start time are eligible.
+Comments are individual observations, not authoritative match facts. The
+writer may select one exact excerpt; the server verifies the excerpt against
+the original text and inserts attribution. An invalid selection is discarded
+and logged without blocking the report. An unverified quotation written
+directly into the report prose instead fails generation. All supplied comment
+IDs are stored on the report as possible sources, including comments not
+quoted, so a hidden comment can be traced conservatively.
+
+The super-admin commentary page can list live reports and staged drafts that
+received hidden comments. Hiding a comment does not edit or remove reports.
+This list is calculated from stored source IDs, not a notification or a
+completed-review workflow. A report being generated when a comment is hidden
+may appear later; check again after generation. Staging report generation
+remains disabled, including manual generation.
+
+This pilot does not yet support creator invitations, creator agreements, blogs,
+personal X posting, or earnings. It has not been tested against a deployed
+database or live AI providers. Do not invite creators until the associated
+agreement, access and moderation workflows are implemented and reviewed.
 
 ## Guest homepage preview
 

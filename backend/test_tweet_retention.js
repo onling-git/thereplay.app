@@ -104,7 +104,7 @@ test('invalid cutoff dates cannot trigger deletion', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('new interpretation snapshots carry posting dates without altering the model prompt', async () => {
+test('new interpretation snapshots never contain supplied reporter posts', async () => {
   const { client } = require('./utils/openai');
   const completion = mock.method(client.chat.completions, 'create', async () => ({
     choices: [{ message: { content: '{"social_context":[]}' } }]
@@ -121,13 +121,8 @@ test('new interpretation snapshots carry posting dates without altering the mode
     tweets, teamFocus: 'Home', teamSide: 'home', trace
   });
   assert.equal(completion.mock.callCount(), 1);
-  assert.equal(trace.input_snapshot.tweets.length, 10);
-  for (let index = 0; index < 10; index++) {
-    assert.equal(trace.input_snapshot.tweets[index].tweet_id, tweets[index].tweet_id);
-    assert.equal(trace.input_snapshot.tweets[index].created_at, tweets[index].created_at);
-  }
-  assert.equal(trace.prompt.includes('"created_at"'), false);
-  assert.ok(trace.prompt.includes('Reporter observation 0'));
+  assert.equal(trace.input_snapshot.tweets, undefined);
+  assert.equal(trace.prompt.includes('Reporter observation 0'), false);
 });
 
 test('retention runs on startup and every minute even when other cron jobs are disabled', async () => {

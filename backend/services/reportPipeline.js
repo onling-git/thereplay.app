@@ -415,10 +415,6 @@ async function prepareMatchData(matchId, teamSlug, options = {}) {
     }
   }
   
-  if (options.autoCollectTweets !== false) {
-    await collectReporterTweets(match, teamSide);
-  }
-
   // Get competition context
   const competitionContext = getCompetitionContext(match);
   match.report_context = await loadHistoricalContext(match);
@@ -429,8 +425,8 @@ async function prepareMatchData(matchId, teamSlug, options = {}) {
   match.statistical_context = buildStatisticalContext(match, xg);
   match.league_context = leagueContext;
   
-  // Fetch relevant tweets (only for THIS team to avoid bias)
-  const tweets = await fetchRelevantTweets(match, team, teamSide);
+  // Keep the legacy pipeline contract without collecting or using reporter posts.
+  const tweets = [];
   
   return { match, team, teamFocus, teamSide, tweets, competitionContext };
 }

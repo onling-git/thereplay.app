@@ -726,74 +726,7 @@ async function generateReportFor(matchId, teamSlug) {
 
   const momCandidate = computeMomCandidateForTeam(match.player_ratings, targetTeamName, match);
   
-  // Fetch relevant tweets for this match and team
-  let relevantTweets = [];
-  try {
-    if (team?.id) {
-      // Calculate actual match duration for precise tweet filtering
-      const matchStart = new Date(match.date);
-      const matchDurationMinutes = 90 + 
-        (match.match_info?.time_added?.first_half || 0) + 
-        (match.match_info?.time_added?.second_half || 0);
-      const matchEnd = new Date(matchStart.getTime() + matchDurationMinutes * 60 * 1000);
-      
-      // For post-match reports, extend window to include reporter interviews/analysis
-      // Reporters typically post match commentary, then post-match interviews 30min-2hrs after
-      const reporterExtendedEnd = new Date(matchEnd.getTime() + 2 * 60 * 60 * 1000); // +2 hours
-      
-      
-      // First, try to find reporter tweets (during match + post-match window)
-      const reporterTweets = await Tweet.find({
-        team_id: team.id,
-        created_at: {
-          $gte: matchStart,
-          $lte: reporterExtendedEnd  // Extended window for reporters
-        },
-        // Prioritize reporter tweets (highest priority)
-        $or: [
-          { 'collection_context.search_type': 'reporter' },
-          { 'collection_context.source_priority': 1 }
-        ]
-      }).sort({
-        'collection_context.source_priority': 1, // Reporter tweets first
-        created_at: 1 // Chronological
-      }).limit(15).lean();  // Allow more reporter tweets
-      
-      // If no reporter tweets found, fall back to hashtag tweets during match only
-      if (!reporterTweets || reporterTweets.length === 0) {
-        const allMatchTweets = await Tweet.find({
-          team_id: team.id,
-          created_at: {
-            $gte: matchStart,
-            $lte: matchEnd  // Strict window for non-reporter tweets
-          }
-        }).sort({ created_at: 1 }).limit(5).lean();
-        relevantTweets = allMatchTweets || [];
-      } else {
-        relevantTweets = reporterTweets;
-      }
-      
-      // Log tweet breakdown for debugging
-      if (relevantTweets && relevantTweets.length > 0) {
-        const reporterTweets = relevantTweets.filter(tweet => 
-          tweet.collection_context?.search_type === 'reporter' ||
-          tweet.collection_context?.source_priority === 1
-        );
-        
-        
-        if (reporterTweets.length > 0) {
-          // Use ALL reporter tweets - they're the most valuable
-          relevantTweets = reporterTweets;
-        } else {
-          // Only fall back to hashtag/fan tweets if NO reporter tweets exist
-          relevantTweets = relevantTweets.slice(0, 5); // Limit non-reporter tweets to 5
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching tweets:', error);
-    relevantTweets = [];
-  }
+  const relevantTweets = [];
   
   const evidence = shortEvidence(match, relevantTweets);
   
@@ -1257,7 +1190,7 @@ Instructions:
 
       const setObj = {
         ...createDoc2,
-        generated: parsed,
+        generated: { ...parsed, embedded_tweets: existingReport.generated?.embedded_tweets || [] },
         content: contentParts.join('\n\n'),
         potm: potmForReport,
         json_ld_schema: jsonLdSchema,

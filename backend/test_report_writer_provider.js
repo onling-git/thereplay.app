@@ -20,6 +20,53 @@ const report = { headline: 'A 0-0 draw', summary_paragraphs: ['The match ended 0
 const facts = { final_score: { home: 0, away: 0 }, scoring_events: [] };
 const dossier = { focused_club: { name: 'Home' }, authoritative_facts: facts, prohibited_or_unsupported_claims: [], supported_observations: { reporter_facts: [], potm: {} } };
 
+test('Run 1 uses creator context, rejects unknown creator IDs and never sends reporter posts', async () => {
+  const creatorComments = [{ id: 'one', author: 'Creator', minute: 20, text: 'A cross reached the striker.' }];
+  const create = mock.method(client.chat.completions, 'create', async () => ({
+    choices: [{ message: { content: JSON.stringify({
+      creator_observations: [
+        { source_id: 'one', observation: 'A cross reached the striker.' },
+        { source_id: 'unknown', observation: 'Invented source.' }
+      ],
+      social_context: [{ tweet_id: 'invented', suitable_for_report: true }]
+    }) } }]
+  }));
+  const trace = {};
+  const result = await interpretMatch({
+    match: { score: { home: 0, away: 0 } }, teamFocus: 'Home', teamSide: 'home',
+    tweets: [{ tweet_id: 'private-test', text: 'Do not send this post' }], creatorComments, trace
+  });
+  assert.deepEqual(trace.input_snapshot.creator_comments, creatorComments);
+  assert.equal(trace.input_snapshot.tweets, undefined);
+  assert.ok(create.mock.calls[0].arguments[0].messages[1].content.includes('A cross reached the striker.'));
+  assert.ok(!create.mock.calls[0].arguments[0].messages[1].content.includes('Do not send this post'));
+  assert.deepEqual(result.social_context, []);
+  assert.deepEqual(result.creator_observations.map(item => item.source_id), ['one']);
+});
+
+test('Claude schema permits optional creator quotes and writer receives creator guidance', async () => {
+  process.env.CLAUDE_API_KEY = 'test-only';
+  const quote = { source_id: 'one', quote: 'cross reached the striker' };
+  const post = mock.method(axios, 'post', async () => ({
+    data: { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ ...report, creator_quote: quote }) }] }
+  }));
+  const result = await writeMatchReportV4({
+    dossier: { ...dossier, creator_comments: [{ id: 'one', author: 'Creator', text: 'The cross reached the striker.' }] }
+  });
+  const payload = post.mock.calls[0].arguments[1];
+  assert.ok(payload.output_config.format.schema.properties.creator_quote);
+  assert.match(payload.messages[0].content[0].text, /direct creator quote is optional/i);
+  assert.deepEqual(result.creator_quote, quote);
+});
+
+test('a creator opinion inside a verified quote is not treated as an unverified narrator claim', () => {
+  const { validateReport } = require('./services/matchReportWriterV4');
+  const issues = validateReport({
+    ...report, creator_quote: { source_id: 'one', quote: 'That was crucial.' }
+  }, { ...dossier, prohibited_or_unsupported_claims: ['crucial'] });
+  assert.deepEqual(issues, []);
+});
+
 test('defaults, explicit models, invalid provider and missing Claude key', () => {
   delete process.env.REPORT_MODEL;
   assert.deepEqual(getReportWriterConfig(), { provider: 'openai', model: 'gpt-4o-mini' });

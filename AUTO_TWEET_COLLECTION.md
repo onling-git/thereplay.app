@@ -1,35 +1,15 @@
-# Reporter tweets and X report publishing
+# Fan tweets and X report publishing
 
-The fan hashtag feed continues to use TwitterAPI.io. Reporter collection and
-report publishing are independently configurable and disabled for the official
-API unless explicitly enabled.
+The fan hashtag feed continues to use TwitterAPI.io. The official X API is used
+only for report publishing.
 
 ## Reporter collection
 
-Live matches collect configured reporter accounts periodically, starting at
-kickoff, without requiring team hashtags. Before generating a report the
-pipeline collects again even when reporter tweets are already saved.
-Reports proceed with previously saved tweets if collection fails. There is
-no deliberate post-match wait. The former `minTweetsRequired` option no
-longer controls collection. Report interpretation receives up to ten posts:
-the first five and the latest five, in chronological order.
-Reporter posts already stored for the fan feed or another team retain their
-existing data and receive an additional match/team association.
-
-The default `REPORTER_TWEET_PROVIDER=twitterapi` preserves the existing
-provider. To use the official recent-search API, set
-`REPORTER_TWEET_PROVIDER=x` and configure `X_API_BEARER_TOKEN`. Set
-`X_REPORTER_FALLBACK_ENABLED=true` and `TWITTERAPI_KEY` to automatically use
-TwitterAPI.io when an official search fails. An empty successful search does
-not trigger fallback.
-
-Official searches store a match/team/reporter checkpoint after returned posts
-are saved. Each search overlaps the previous successful window by two minutes
-to help with indexing delays. Checkpoints expire after 30 days. A search is
-limited to three pages of up to 100 posts; exceeding that limit is an error,
-not a successful partial result. X recent search only covers the last seven
-days. Search logs report returned post and user counts, not billing totals.
-The existing 30-day tweet-retention job also applies to official API posts.
+Automatic live and pre-report reporter collection is retired, and report
+generation no longer supplies stored reporter or fan posts to AI providers.
+Legacy collection modules and reporter settings remain as inactive backup code;
+they are not used by the live cron or report preparation. Existing posts and
+embedded copies remain until the 30-day retention process removes them.
 
 ## Publishing
 
@@ -61,18 +41,14 @@ origin and defaults to `https://thereplay.app`.
 ## Cost and testing
 
 Set a spending limit in the X developer console before enabling paid use.
-X bills returned resources and publishing requests, and prices can change.
-Reporter searches request author expansions as well as posts, so returned
-users may also incur User: Read charges. The local counters are not an
-invoice or a hard spending cap. TwitterAPI.io
-fallback has its own costs and limits. Keep both new features off until
-credentials, access, policy compliance and a small-budget live test have
-been verified.
+X publishing requests and the separate TwitterAPI.io fan feed have their own
+costs and limits. Keep live publishing off until credentials, access, policy
+compliance and a small-budget live test have been verified.
 
 Offline tests use mocked responses and do not contact X:
 
 ```text
-node --test test_x_staging_fixture.js test_live_tweet_collector.js test_x_reporter_search.js test_reporter_tweet_provider.js test_x_report_publisher.js test_report_pipeline_v4.js test_report_controller_v4.js
+node --test test_x_staging_fixture.js test_x_report_publisher.js test_report_pipeline_v4.js test_report_controller_v4.js
 ```
 
 For a deployed staging check, temporarily set

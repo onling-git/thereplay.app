@@ -23,7 +23,7 @@ export default function PrivacyPolicy() {
         <h2>Why we process information and our legal bases</h2>
         <ul>
           <li><strong>Contract:</strong> creating and managing accounts, providing requested features, administering subscriptions and responding to service requests.</li>
-          <li><strong>Legitimate interests:</strong> securing and maintaining the service, preventing misuse, handling enquiries and providing relevant football reporting, including processing public reporter posts. These interests must be balanced against individuals' rights.</li>
+          <li><strong>Legitimate interests:</strong> securing and maintaining the service, preventing misuse, handling enquiries and providing relevant football reporting and public fan feeds. These interests must be balanced against individuals' rights.</li>
           <li><strong>Consent:</strong> optional analytics, advertising and personalization technologies, and optional marketing communications where consent is required.</li>
           <li><strong>Legal obligations:</strong> retaining required transaction records and responding to valid legal requests.</li>
         </ul>
@@ -31,8 +31,8 @@ export default function PrivacyPolicy() {
       </section>
       <section>
         <h2>Public posts and AI-generated reporting</h2>
-        <p>We collect club-related posts for fan feeds and reporter context. Selected post text and source details are sent to OpenAI to extract relevant factual context. That context is supplied to Anthropic's Claude to help write match reports. Report generation is not intended to make decisions with legal or similarly significant effects about individuals.</p>
-        <p>Reports are auto-generated and may contain errors. Reporter context is intended to be expressed in fresh wording, with source links where used. Public availability does not remove a person's data-protection rights. To request a correction, removal or objection, email us with the relevant post or page URL.</p>
+        <p>We collect club-related posts for fan feeds. New match reports do not use reporter posts. Where creator commentary is enabled, eligible comments and their author's display name are supplied to OpenAI and Anthropic to help generate reports. Past reports may have used selected reporter posts, with post text and source details sent to OpenAI and derived context supplied to Anthropic's Claude. Report generation is not intended to make decisions with legal or similarly significant effects about individuals.</p>
+        <p>Reports are auto-generated and may contain errors. Earlier reports may retain reporter-derived context and source links. Public availability does not remove a person's data-protection rights. To request a correction, removal or objection, email us with the relevant post or page URL.</p>
       </section>
       <section>
         <h2>Providers and disclosures</h2>

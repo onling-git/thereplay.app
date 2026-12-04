@@ -2,8 +2,14 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useParams } from 'react-router-dom';
 import useSSE from '../hooks/useSSE';
 import { getMatch, getTeamSnapshot, getMatchSchema } from '../api';
+import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview } from '../api/creator';
+import { useAuth } from '../contexts/AuthContext';
 import MatchLive from './MatchLive';
 
+jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('../api/creator', () => ({
+  getCreatorComments: jest.fn(), publishCreatorComment: jest.fn(), hideCreatorComment: jest.fn(), getCreatorReview: jest.fn(),
+}));
 jest.mock('react-router-dom', () => ({
   useParams: jest.fn(),
   Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -38,6 +44,8 @@ const schema = (id = '19729063', headline = 'Southampton vs Portsmouth') => ({
 const script = () => document.getElementById('live-match-structured-data');
 
 beforeEach(() => {
+  useAuth.mockReturnValue({ user: null });
+  getCreatorComments.mockRejectedValue({ status: 404 });
   useParams.mockReturnValue({ teamSlug: 'southampton', matchId: '19729063' });
   useSSE.mockReturnValue({ data: null, status: 'open' });
   getMatch.mockResolvedValue(match);
@@ -46,6 +54,32 @@ beforeEach(() => {
   jest.spyOn(console, 'log').mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
+
+test('interleaves attributed creator commentary and allows a super admin to publish and hide it', async () => {
+  useAuth.mockReturnValue({ user: { role: 'super_admin' } });
+  getMatch.mockResolvedValue({
+    ...match,
+    comments: [{ minute: 70, order: 10, comment: 'A provider update.' }],
+  });
+  getCreatorComments.mockResolvedValue({ comments: [{
+    id: 'one', author_name: 'Creator', minute: 75, text: 'My match observation.', created_at: '2026-10-17T20:00:00Z',
+  }] });
+  publishCreatorComment.mockResolvedValue({});
+  hideCreatorComment.mockResolvedValue({});
+  getCreatorReview.mockResolvedValue({ comments: [], reports: [{ match_id: 19729063, team_slug: 'southampton', headline: 'Report to check' }], drafts: [] });
+  render(<MatchLive />);
+  const creatorCard = await screen.findByText('My match observation.');
+  const items = creatorCard.closest('ul').querySelectorAll('li');
+  expect(items[0]).toHaveTextContent('Creator');
+  expect(items[1]).toHaveTextContent('A provider update.');
+  fireEvent.change(screen.getByLabelText('Add your match commentary'), { target: { value: 'New comment' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish commentary' }));
+  await waitFor(() => expect(publishCreatorComment).toHaveBeenCalledWith('19729063', 'southampton', 'New comment'));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Hide comment' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Hide comment' }));
+  await waitFor(() => expect(hideCreatorComment).toHaveBeenCalledWith('one'));
+  expect(await screen.findByRole('link', { name: 'Report to check' })).toHaveAttribute('href', '/southampton/match/19729063/report');
+});
 
 test('renders the backend canonical graph and refreshes it when SSE changes the match', async () => {
   const { rerender, unmount } = render(<MatchLive />);

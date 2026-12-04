@@ -16,7 +16,7 @@ export default function TermsOfService() {
       </section>
       <section>
         <h2>AI-generated content and accuracy</h2>
-        <p><strong>Reports are auto-generated and may contain errors.</strong> Match reports use AI alongside third-party match data and selected reporter context. They are not guaranteed to have been reviewed by a human before publication.</p>
+        <p><strong>Reports are auto-generated and may contain errors.</strong> Match reports use AI alongside third-party match data and may include creator observations. Earlier reports may also contain reporter context. They are not guaranteed to have been reviewed by a human before publication.</p>
         <p>Scores, timings, statistics, player identities, descriptions and interpretations may be inaccurate, incomplete or delayed. Check important information against official club, competition or other reliable sources. Content is for general information and entertainment, not betting, financial or professional advice.</p>
         <p>Send suspected errors to <a href="mailto:contact@thereplay.app">contact@thereplay.app</a> with the page URL and supporting details so we can investigate and, where appropriate, correct or remove content.</p>
       </section>

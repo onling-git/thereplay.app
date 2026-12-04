@@ -646,15 +646,6 @@ function startCrons() {
           previousStates[match.match_id] = match.match_status?.state || match.match_status?.short_name;
         });
         
-        // Collect reporter tweets WHILE these matches are live, so in-game commentary
-        // (not just post-match reactions) is available when the report is generated.
-        try {
-          const { collectTweetsForLiveMatches } = require('../services/liveTweetCollector');
-          await collectTweetsForLiveMatches(liveMatches);
-        } catch (tweetErr) {
-          console.error('[cron] live tweet collection failed', tweetErr?.message || tweetErr);
-        }
-        
         // Perform live sync
         const { data } = await api.post('/api/sync/live-now', {}, { timeout: 45_000 });
         

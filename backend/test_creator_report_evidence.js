@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict');
+const { test, afterEach, mock } = require('node:test');
+const Comment = require('./models/CreatorComment');
+const { loadCreatorEvidence, applyCreatorQuote, MAX_COMMENTS } = require('./services/creatorReportEvidence');
+
+afterEach(() => {
+  delete process.env.CREATOR_COMMENTARY_ENABLED;
+  mock.restoreAll();
+});
+
+test('only loads bounded published evidence for the focused match and team when enabled', async () => {
+  const cutoff = new Date('2026-01-01T10:00:00Z');
+  const find = mock.method(Comment, 'find', query => {
+    assert.deepEqual(query, { match_id: 10, team_id: 20, status: 'published', createdAt: { $lte: cutoff } });
+    return {
+      sort(order) {
+        assert.deepEqual(order, { createdAt: -1, _id: -1 });
+        return { limit(n) {
+          assert.equal(n, MAX_COMMENTS);
+          return { lean: async () => [
+            { _id: 'two', author_name: 'B', text: 'Second', minute: 40 },
+            { _id: 'one', author_name: 'A', text: 'First', minute: 20 }
+          ] };
+        } };
+      }
+    };
+  });
+  assert.deepEqual(await loadCreatorEvidence(10, 20), []);
+  assert.equal(find.mock.callCount(), 0);
+  process.env.CREATOR_COMMENTARY_ENABLED = 'true';
+  const evidence = await loadCreatorEvidence(10, 20, cutoff);
+  assert.deepEqual(evidence.map(item => item.id), ['one', 'two']);
+  await assert.rejects(loadCreatorEvidence(10, null), /valid focused team/);
+  await assert.rejects(loadCreatorEvidence(10, 20, null), /generation start time/);
+});
+
+test('quotes must be exact source excerpts and attribution is generated from stored data', () => {
+  const evidence = [{ id: '1', author: 'Creator', text: 'A terrific pass opened the defence.' }];
+  const report = { summary_paragraphs: ['Match story'], creator_quote: { source_id: '1', quote: 'terrific pass' } };
+  applyCreatorQuote(report, evidence);
+  assert.deepEqual(report.summary_paragraphs, ['Match story', 'Creator said: “terrific pass”']);
+  assert.equal(report.creator_quote, undefined);
+  for (const selection of [
+    { source_id: '1', quote: 'a terrific pass' },
+    { source_id: '2', quote: 'terrific pass' },
+    { source_id: '1', quote: '' },
+    { source_id: '1', quote: 'x'.repeat(401) },
+    'invalid'
+  ]) {
+    assert.throws(() => applyCreatorQuote({ summary_paragraphs: [], creator_quote: selection }, evidence), /creator quotation/i);
+  }
+  const noQuote = { summary_paragraphs: [], creator_quote: null };
+  applyCreatorQuote(noQuote, evidence);
+  assert.deepEqual(noQuote.summary_paragraphs, []);
+  assert.throws(() => applyCreatorQuote({
+    summary_paragraphs: ['Creator said “invented quote”.'], creator_quote: null
+  }, evidence), /Unverified quotation/);
+  assert.doesNotThrow(() => applyCreatorQuote({
+    summary_paragraphs: ["The team's performance improved."], creator_quote: null
+  }, evidence));
+});

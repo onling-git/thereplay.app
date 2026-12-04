@@ -19,8 +19,8 @@ export default function AttributionCopyrightPolicy() {
         </ul>
       </section>
       <section>
-        <h2>Reporter context in automated reports</h2>
-        <p>AI systems may use selected reporter posts as factual context alongside match data. They are instructed not to reproduce distinctive wording or imitate a reporter's style. Reports include a Match Sources credit and original-post link when the writer records material use of that source. This process is automated and does not guarantee perfect attribution or the absence of accidental overlap.</p>
+        <h2>Reporter context in earlier automated reports</h2>
+        <p>New reports do not use reporter posts as context. Earlier reports may have used selected reporter posts alongside match data and may retain source credits and links. That process was automated and did not guarantee perfect attribution or the absence of accidental overlap.</p>
         <p>Raw tweet records and stored copies are subject to our 30-day posting-date retention policy. Written articles and source links are retained separately. See the <Link to="/privacy-policy">Privacy Policy</Link> and the AI-accuracy disclaimer in our <Link to="/terms-of-service">Terms of Service</Link>.</p>
       </section>
       <section>

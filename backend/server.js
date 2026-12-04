@@ -204,6 +204,7 @@ mount('/api/admin/twitter', './routes/adminTwitterRoutes'); // Twitter admin end
 mount('/api/admin/leagues', './routes/adminLeagueRoutes'); // League management
 mount('/api/admin/countries', './routes/adminCountryRoutes'); // Country management
 mount('/api/live',          './routes/liveRoutes');
+mount('/api/creator',       './routes/creatorCommentRoutes');
 mount('/api/teams',         './routes/teamHubRoutes'); // Team Hub community routes
 mount('/api/teams',         './routes/teamNewsRoutes'); // Team news with RSS
 mount('/api/teams/cache',   './routes/teamCacheRoutes'); // Mount before general teams routes

@@ -11,6 +11,17 @@ const REPORT_RESPONSE_SCHEMA = {
     commentary: { type: 'array', items: { type: 'string' } },
     used_claim_ids: { type: 'array', items: { type: 'string' } },
     used_social_source_ids: { type: 'array', items: { type: 'string' } },
+    creator_quote: {
+      anyOf: [
+        { type: 'null' },
+        {
+          type: 'object',
+          properties: { source_id: { type: 'string' }, quote: { type: 'string' } },
+          required: ['source_id', 'quote'],
+          additionalProperties: false
+        }
+      ]
+    },
     player_of_the_match: {
       type: 'object',
       properties: { player: { type: ['string', 'null'] }, reason: { type: 'string' } },
