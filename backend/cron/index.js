@@ -574,6 +574,7 @@ async function syncCupFixturesByDate() {
 
 // Module-level variables for cron tasks (must be accessible by getCronStatus)
 let scheduledTasks = [];
+let stagingLiveSyncRun = null;
 
 function startCrons() {
   scheduledTasks = [];
@@ -591,6 +592,27 @@ function startCrons() {
   };
   scheduledTasks.push(cron.schedule('* * * * *', cleanUpTweets));
   void cleanUpTweets();
+
+  if (process.env.STAGING_SOUTHAMPTON_LIVE_SYNC === 'true') {
+    const liveSync = async () => {
+      if (stagingLiveSyncRun) return;
+      stagingLiveSyncRun = runIfNotRunning('staging-southampton-live-sync', async () => {
+        try {
+          await require('../services/stagingSouthamptonLiveSync').runLiveSync();
+        } catch (error) {
+          const known = /^(Southampton live sync|STAGING_PRODUCTION_READ_URI|Invalid live sync time|Unexpected number|Invalid Southampton match ID|Duplicate staging match|Team mismatch)/;
+          console.error('[staging-live-sync] Southampton sync failed:', known.test(error.message || '') ? error.message : error.name);
+        }
+      });
+      try {
+        await stagingLiveSyncRun;
+      } finally {
+        stagingLiveSyncRun = null;
+      }
+    };
+    scheduledTasks.push(cron.schedule('*/2 * * * *', liveSync));
+    void liveSync();
+  }
 
   // Check if cron jobs should be enabled
   if (process.env.ENABLE_CRON !== 'true') {
@@ -1117,6 +1139,8 @@ async function stopCrons() {
       console.warn('[cron] Failed to stop a task', e?.message || e);
     }
   }
+  if (stagingLiveSyncRun) await stagingLiveSyncRun;
+  await require('../services/stagingSouthamptonLiveSync').closeLiveSync();
 }
 
 // Export cron status function for diagnostics

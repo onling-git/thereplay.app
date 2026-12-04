@@ -182,6 +182,22 @@ Staging must already have the teams and appropriate public coverage enabled;
 league tables, other teams' reports and production creator comments are not
 copied. Staging report generation is manual-draft-only.
 
+For ongoing Southampton live-match testing, set
+`STAGING_SOUTHAMPTON_LIVE_SYNC=true` and `STAGING_PRODUCTION_READ_URI` to a
+**read-only** MongoDB connection to the `fulltime` production database. The
+backend must be running in staging against `fulltime-staging`. This job runs
+independently of `ENABLE_CRON`, immediately at startup and every two minutes:
+it copies Southampton fixtures within one hour before to six hours after
+kickoff, including provider match commentary, scores, events and statistics.
+It preserves staging report links, drafts and creator comments, and never
+copies reports or writes to production. Other teams, including Notts County,
+are not synchronized unless they are Southampton's opponent in that fixture.
+Updates are as fresh as the production match data plus up to two minutes and
+network delays; source outages are logged and retried on the next tick.
+Use a staging-only target account and a production read-only account, and
+disable the flag when testing ends. This job does not enable automatic report
+generation, the X posting worker, or the other cron jobs.
+
 Matches finishing after extra time (`AET`) or penalties (`FT_PEN`/`FTP`) count as
 finished for the instant trigger, missing-report monitors, the backup sweep and
 the webhook. Shootout kicks are excluded from the goal ledger; the shootout
