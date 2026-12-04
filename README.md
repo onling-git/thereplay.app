@@ -58,9 +58,12 @@ Backend HTTP access logging remains enabled.
 
 ## Match report generation and usage
 
-Report generation is disabled on staging for both automated jobs and manual
-admin tests (detected by `NODE_ENV` or `RAILWAY_ENVIRONMENT_NAME`). Setting
-`REPORT_GENERATION_ENABLED=false` also disables generation in any environment.
+Automatic generation and direct report regeneration are disabled on staging
+(detected by `NODE_ENV` or `RAILWAY_ENVIRONMENT_NAME`). Authenticated admins
+can manually generate private V2, V3 or V4 drafts from Report Testing, then
+explicitly promote a draft to the report visible in that environment. Drafts
+require configured AI credentials and incur provider charges. Setting
+`REPORT_GENERATION_ENABLED=false` disables even manual drafts in any environment.
 Report eligibility follows the public coverage policy below, not a club's
 country field. Welsh clubs playing in supported English leagues are included.
 Stored reports outside public coverage remain available to administrators but
@@ -115,7 +118,7 @@ renew every 30 seconds, expire after 10 minutes without renewal after a crash,
 and are checked before paid runs and publication. Ordinary automatic triggers
 reuse existing V4 reports from the selected provider, even after prompt edits.
 The single-report generate endpoint remains an intentional regeneration action;
-staging generation remains explicit. No migration or historical regeneration
+draft generation remains explicit. No migration or historical regeneration
 is performed by this change.
 
 Reporter posts are no longer collected for matches or supplied to report
@@ -177,7 +180,7 @@ aborts a replacement; the refresh is not transactional, so an error during
 application may leave earlier writes completed. Review the error and rerun.
 Staging must already have the teams and appropriate public coverage enabled;
 league tables, other teams' reports and production creator comments are not
-copied. Staging report generation remains disabled.
+copied. Staging report generation is manual-draft-only.
 
 Matches finishing after extra time (`AET`) or penalties (`FT_PEN`/`FTP`) count as
 finished for the instant trigger, missing-report monitors, the backup sweep and
@@ -236,8 +239,8 @@ The super-admin commentary page can list live reports and staged drafts that
 received hidden comments. Hiding a comment does not edit or remove reports.
 This list is calculated from stored source IDs, not a notification or a
 completed-review workflow. A report being generated when a comment is hidden
-may appear later; check again after generation. Staging report generation
-remains disabled, including manual generation.
+may appear later; check again after generation. On staging, use a V4 manual
+draft to test creator evidence; automatic report generation remains disabled.
 
 This pilot does not yet support creator invitations, creator agreements, blogs,
 personal X posting, or earnings. It has not been tested against a deployed

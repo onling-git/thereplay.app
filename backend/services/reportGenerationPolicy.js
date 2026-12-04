@@ -1,18 +1,24 @@
 const Team = require('../models/Team');
 const { isFinishedMatch, hasConsistentScore } = require('./reportMatchReadiness');
+const { AsyncLocalStorage } = require('node:async_hooks');
+const manualDraftContext = new AsyncLocalStorage();
 
-function generationDisabledReason(env = process.env) {
+function generationDisabledReason(env = process.env, { manualDraft = false } = {}) {
   if (String(env.REPORT_GENERATION_ENABLED).toLowerCase() === 'false') return 'Report generation is disabled.';
   const environments = [env.NODE_ENV, env.RAILWAY_ENVIRONMENT_NAME];
-  if (environments.some(value => /stag(e|ing)/i.test(value || ''))) {
-    return 'All report generation is disabled on staging, including manual tests.';
+  if (!manualDraft && environments.some(value => /stag(e|ing)/i.test(value || ''))) {
+    return 'Automatic and direct report generation is disabled on staging; use a manual draft.';
   }
   return null;
 }
 
 function assertGenerationEnabled() {
-  const reason = generationDisabledReason();
+  const reason = generationDisabledReason(process.env, { manualDraft: manualDraftContext.getStore() === true });
   if (reason) throw Object.assign(new Error(reason), { status: 403, code: 'REPORT_GENERATION_DISABLED' });
+}
+
+function withManualDraftGeneration(run) {
+  return manualDraftContext.run(true, run);
 }
 
 async function findReportTeam(match, teamSlug) {
@@ -55,4 +61,4 @@ async function automaticReportSkipReason(match) {
   return null;
 }
 
-module.exports = { generationDisabledReason, assertGenerationEnabled, assertEnglishReportTeam, automaticMatchSkipReason, automaticReportSkipReason };
+module.exports = { generationDisabledReason, assertGenerationEnabled, withManualDraftGeneration, assertEnglishReportTeam, automaticMatchSkipReason, automaticReportSkipReason };

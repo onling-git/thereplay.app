@@ -29,7 +29,7 @@ test.each(['v2', 'v3', 'v4'])('%s draft selection sends Claude only to the draft
   await loadMatch();
   fireEvent.change(screen.getByLabelText('Pipeline'), { target: { value: version } });
   await waitFor(() => expect(screen.getByLabelText('Draft writer')).toBeEnabled());
-  expect(screen.getByLabelText('Draft writer')).toHaveValue('openai');
+  expect(screen.getByLabelText('Draft writer')).toHaveValue('claude');
   fireEvent.change(screen.getByLabelText('Draft writer'), { target: { value: 'claude' } });
   adminApi.generateStagingReport.mockResolvedValue({ report: claudeReport });
   fireEvent.click(screen.getByRole('button', { name: `Generate ${version.toUpperCase()} Staging Draft` }));
@@ -43,11 +43,12 @@ test.each(['v2', 'v3', 'v4'])('%s draft selection sends Claude only to the draft
 test('keeps the OpenAI snapshot while generating Claude and preserves published content', async () => {
   await loadMatch();
   adminApi.generateStagingReport.mockResolvedValueOnce({ report: openaiReport }).mockResolvedValueOnce({ report: claudeReport });
-  fireEvent.click(screen.getByRole('button', { name: 'Generate V2 Staging Draft' }));
+  fireEvent.change(screen.getByLabelText('Draft writer'), { target: { value: 'openai' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Generate V4 Staging Draft' }));
   await screen.findByText('OpenAI draft');
   fireEvent.click(screen.getByRole('button', { name: 'Keep for comparison' }));
   fireEvent.change(screen.getByLabelText('Draft writer'), { target: { value: 'claude' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Generate V2 Staging Draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Generate V4 Staging Draft' }));
   await screen.findByText('Claude draft');
   fireEvent.click(screen.getByRole('button', { name: 'Comparison snapshot' }));
   expect(screen.getByText('OpenAI draft')).toBeInTheDocument();
@@ -60,7 +61,7 @@ test('shows configuration errors and locks controls during generation', async ()
   await loadMatch();
   let rejectGeneration;
   adminApi.generateStagingReport.mockImplementation(() => new Promise((resolve, reject) => { rejectGeneration = reject; }));
-  fireEvent.click(screen.getByRole('button', { name: 'Generate V2 Staging Draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Generate V4 Staging Draft' }));
   expect(screen.getByLabelText('Draft writer')).toBeDisabled();
   expect(screen.getByLabelText('Pipeline')).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Regenerate Live Report' })).toBeDisabled();

@@ -160,13 +160,15 @@ async function generateBothReportsV4(req, res) {
 
 async function generateStagingReportV4(req, res) {
   try {
-    assertGenerationEnabled();
+    require('../services/reportGenerationPolicy').withManualDraftGeneration(() => assertGenerationEnabled());
     const writerProvider = req.body?.writerProvider || 'claude';
     if (!['openai', 'claude'].includes(writerProvider)) {
       return res.status(400).json({ error: 'writerProvider must be openai or claude' });
     }
     return await withReportGenerationLock(req.params.matchId, req.params.teamSlug, async assertOwnership => {
-      const result = await generateReportPipelineV4({ matchId: req.params.matchId, teamSlug: req.params.teamSlug, options: { saveInterpretation: req.query.debug === 'true', writerProvider, trigger: 'manual-staging', force: true, assertOwnership } });
+      const result = await require('../services/reportGenerationPolicy').withManualDraftGeneration(() =>
+        generateReportPipelineV4({ matchId: req.params.matchId, teamSlug: req.params.teamSlug, options: { saveInterpretation: req.query.debug === 'true', writerProvider, trigger: 'manual-staging', force: true, assertOwnership } })
+      );
       await assertOwnership();
       const staged = await ReportStaging.findOneAndUpdate(
         { match_id: Number(req.params.matchId), team_slug: String(req.params.teamSlug).toLowerCase() },

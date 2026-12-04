@@ -192,6 +192,8 @@ test('Claude truncation, refusal and API failures fail explicitly without leakin
 });
 
 test('draft controllers select providers, save only drafts, and fail configuration checks before generation', async () => {
+  process.env.NODE_ENV = 'staging';
+  delete process.env.REPORT_GENERATION_ENABLED;
   const ReportGenerationLock = require('./models/ReportGenerationLock');
   mock.method(ReportGenerationLock, 'findOneAndUpdate', async () => ({}));
   mock.method(ReportGenerationLock, 'exists', async () => true);
@@ -209,6 +211,7 @@ test('draft controllers select providers, save only drafts, and fail configurati
     const calls = [];
     require.cache[pipelinePath] = { id: pipelinePath, filename: pipelinePath, loaded: true, exports: {
       [`generateReportPipeline${version === 'V2' ? '' : version}`]: async args => {
+        require('./services/reportGenerationPolicy').assertGenerationEnabled();
         calls.push(args);
         return { report: { ...report, meta: { writer_provider: args.options.writerProvider } }, metadata: {} };
       }

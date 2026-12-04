@@ -79,11 +79,9 @@ async function generateStagingReportV3(req, res) {
     const saveInterpretation = req.query.debug === 'true';
     const { provider: writerProvider } = getReportWriterConfig(req.body?.writerProvider);
 
-    const result = await generateReportPipelineV3({
-      matchId,
-      teamSlug,
-      options: { saveInterpretation, writerProvider }
-    });
+    const result = await require('../services/reportGenerationPolicy').withManualDraftGeneration(() =>
+      generateReportPipelineV3({ matchId, teamSlug, options: { saveInterpretation, writerProvider } })
+    );
 
     const setObj = {
       team_name: result.report.team_name,

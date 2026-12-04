@@ -5,11 +5,43 @@ const policy = require('./services/reportGenerationPolicy');
 
 afterEach(() => mock.restoreAll());
 
-test('all staging generation is disabled, including Railway when NODE_ENV is production', () => {
+test('staging blocks automatic generation, including Railway when NODE_ENV is production', () => {
   assert.match(policy.generationDisabledReason({ NODE_ENV: 'staging' }), /staging/);
   assert.match(policy.generationDisabledReason({ NODE_ENV: 'production', RAILWAY_ENVIRONMENT_NAME: 'staging' }), /staging/);
   assert.match(policy.generationDisabledReason({ REPORT_GENERATION_ENABLED: 'false' }), /disabled/);
   assert.equal(policy.generationDisabledReason({ NODE_ENV: 'production', RAILWAY_ENVIRONMENT_NAME: 'production' }), null);
+});
+
+test('manual draft permission is scoped to its asynchronous operation and respects the kill switch', async () => {
+  const previous = { NODE_ENV: process.env.NODE_ENV, RAILWAY_ENVIRONMENT_NAME: process.env.RAILWAY_ENVIRONMENT_NAME, REPORT_GENERATION_ENABLED: process.env.REPORT_GENERATION_ENABLED };
+  process.env.NODE_ENV = 'production';
+  process.env.RAILWAY_ENVIRONMENT_NAME = 'staging';
+  delete process.env.REPORT_GENERATION_ENABLED;
+  try {
+    let resume;
+    let started;
+    const ready = new Promise(resolve => { started = resolve; });
+    const wait = new Promise(resolve => { resume = resolve; });
+    const draft = policy.withManualDraftGeneration(async () => {
+      policy.assertGenerationEnabled();
+      started();
+      await wait;
+      policy.assertGenerationEnabled();
+      assert.match(policy.generationDisabledReason(), /staging/);
+    });
+    await ready;
+    assert.throws(() => policy.assertGenerationEnabled(), { code: 'REPORT_GENERATION_DISABLED' });
+    resume();
+    await draft;
+    assert.throws(() => policy.assertGenerationEnabled(), { code: 'REPORT_GENERATION_DISABLED' });
+    process.env.REPORT_GENERATION_ENABLED = 'false';
+    assert.throws(() => policy.withManualDraftGeneration(() => policy.assertGenerationEnabled()), { code: 'REPORT_GENERATION_DISABLED' });
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('report eligibility delegates to selected club and competition coverage', async () => {

@@ -117,7 +117,7 @@ function normalizeLedger(basePlan, generated, potm) {
 async function buildClaimLedgerV36(params) {
   const basePlan = buildEditorialPlan(params);
   const prompt = promptForLedger(basePlan, params.interpretation, params.authoritativeMatchFacts, params.potm);
-  const model = process.env.V3_EDITOR_MODEL || process.env.INTERPRETATION_MODEL || 'gpt-4o-mini';
+  const model = process.env.V3_EDITOR_MODEL || process.env.INTERPRETATION_MODEL || 'gpt-6-luna';
   const systemPrompt = 'You are an evidence-first football editor. Return only JSON claim ledgers.';
   if (params.trace) {
     params.trace.prompt_version = PLANNER_VERSION;
@@ -128,7 +128,14 @@ async function buildClaimLedgerV36(params) {
     params.trace.input_snapshot = { base_plan: basePlan, evidence_index: [...buildEvidenceIndex(params.interpretation, basePlan).entries()] };
     params.trace.prompt = prompt;
   }
-  const response = await client.chat.completions.create({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: prompt }], temperature: 0.1, max_tokens: 2400, response_format: { type: 'json_object' } });
+  const response = await client.chat.completions.create({
+    model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: prompt }],
+    ...(model.startsWith('gpt-6-')
+      ? { reasoning_effort: 'none', max_completion_tokens: 2400 }
+      : { temperature: 0.1, max_tokens: 2400 }),
+    response_format: { type: 'json_object' }
+  });
+  if (response.choices?.[0]?.finish_reason === 'length') throw new Error('V3.6 editorial ledger exceeded the completion token limit');
   const text = response.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error('No V3.6 editorial ledger output from model');
   const plan = normalizeLedger(basePlan, JSON.parse(text), params.potm);

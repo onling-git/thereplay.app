@@ -451,11 +451,9 @@ async function generateStagingReportV2(req, res) {
     const saveInterpretation = req.query.debug === 'true';
     const { provider: writerProvider } = getReportWriterConfig(req.body?.writerProvider);
 
-    const result = await generateReportPipeline({
-      matchId,
-      teamSlug,
-      options: { saveInterpretation, writerProvider }
-    });
+    const result = await require('../services/reportGenerationPolicy').withManualDraftGeneration(() =>
+      generateReportPipeline({ matchId, teamSlug, options: { saveInterpretation, writerProvider } })
+    );
     const { report, interpretation, metadata } = result;
 
     const setObj = {

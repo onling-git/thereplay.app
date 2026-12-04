@@ -23,8 +23,8 @@ export default function ReportTesting() {
   const [matchIdInput, setMatchIdInput] = useState(DEFAULT_MATCH_ID);
   const [match, setMatch] = useState(null);
   const [side, setSide] = useState('home'); // 'home' | 'away'
-  const [reportVersion, setReportVersion] = useState('v2');
-  const [writerProvider, setWriterProvider] = useState('openai');
+  const [reportVersion, setReportVersion] = useState('v4');
+  const [writerProvider, setWriterProvider] = useState('claude');
   const [comparisonReport, setComparisonReport] = useState(null);
   const [viewMode, setViewMode] = useState('live'); // 'live' | 'staging'
   const [liveReport, setLiveReport] = useState(null);
@@ -164,8 +164,8 @@ export default function ReportTesting() {
       </div>
       <p className="report-testing-hint">
         Load any finished match by ID and generate a staging draft to test report-generation
-        changes locally without affecting the live report visitors see. Promote the draft once
-        you're happy with it.
+        changes without affecting the live report visitors see. Generation uses paid AI APIs.
+        Promote the draft only when you're happy to replace the visible report.
       </p>
 
       <div className="report-testing-controls">
@@ -236,7 +236,7 @@ export default function ReportTesting() {
               onChange={(event) => setWriterProvider(event.target.value)}
               disabled={busy}
             >
-              <option value="openai">OpenAI (current)</option>
+              <option value="openai">OpenAI</option>
               <option value="claude">Claude (Anthropic)</option>
             </select>
           </div>
