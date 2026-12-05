@@ -158,6 +158,7 @@ async function interpretMatch({
 
   const prompt = buildInterpretationPrompt(evidence, teamFocus);
   const model = process.env.INTERPRETATION_MODEL || 'gpt-6-luna';
+  const completionLimit = Math.min(16000, 3000 + Math.max(0, creatorComments.length - 10) * 225);
   const systemPrompt = 'You are a match analyst extracting narrative structure from match data. Return only JSON.';
   const runStartedAt = new Date();
 
@@ -181,8 +182,8 @@ async function interpretMatch({
         { role: 'user', content: prompt }
       ],
       ...(model.startsWith('gpt-6-')
-        ? { reasoning_effort: 'none', max_completion_tokens: 3000 }
-        : { temperature: 0.3, max_tokens: 3000 }),
+        ? { reasoning_effort: 'none', max_completion_tokens: completionLimit }
+        : { temperature: 0.3, max_tokens: completionLimit }),
       response_format: { type: 'json_object' }
     });
     recordReportRequest(trace, { provider: 'openai', model, startedAt: runStartedAt, response: completion });

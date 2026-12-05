@@ -16,7 +16,7 @@ test('only loads bounded published evidence for the focused match and team when 
       sort(order) {
         assert.deepEqual(order, { createdAt: -1, _id: -1 });
         return { limit(n) {
-          assert.equal(n, MAX_COMMENTS);
+          assert.equal(n, MAX_COMMENTS + 1);
           return { lean: async () => [
             { _id: 'two', author_name: 'B', text: 'Second', minute: 40 },
             { _id: 'one', author_name: 'A', text: 'First', minute: 20 }
@@ -32,6 +32,14 @@ test('only loads bounded published evidence for the focused match and team when 
   assert.deepEqual(evidence.map(item => item.id), ['one', 'two']);
   await assert.rejects(loadCreatorEvidence(10, null), /valid focused team/);
   await assert.rejects(loadCreatorEvidence(10, 20, null), /generation start time/);
+});
+
+test('rejects excess creator comments instead of silently excluding earlier observations', async () => {
+  process.env.CREATOR_COMMENTARY_ENABLED = 'true';
+  mock.method(Comment, 'find', () => ({
+    sort: () => ({ limit: () => ({ lean: async () => Array(MAX_COMMENTS + 1).fill({}) }) })
+  }));
+  await assert.rejects(loadCreatorEvidence(10, 20, new Date()), /report generation stopped instead of omitting comments/);
 });
 
 test('quotes must be exact source excerpts and attribution is generated from stored data', () => {

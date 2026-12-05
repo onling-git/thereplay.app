@@ -52,6 +52,8 @@ function validateFinalScore(report, dossier) {
   ];
   for (const pattern of patterns) {
     for (const match of prose.matchAll(pattern)) {
+      const before = prose.slice(0, match.index);
+      if (/\bpossession\s*$/i.test(before)) continue;
       const first = Number(match[1]);
       const second = Number(match[2]);
       if (!isKnownScore(first, second)) {

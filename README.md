@@ -238,11 +238,13 @@ author's display name, match minute when available, and posting time. The page
 refreshes creator comments every ten seconds. Setting the flag to anything
 other than `true` disables the endpoints without deleting existing comments.
 
-When the flag is enabled, V4 report generation supplies up to 20 of the latest
+When the flag is enabled, V4 report generation supplies all (up to 100)
 published comments for the focused match and team to both the interpreter
 and report writer. Source-linked creator observations from the interpreter are
 also included in the writer dossier.
 Only comments published by the report generation start time are eligible.
+If more than 100 comments are eligible, generation stops with an error rather
+than silently dropping earlier comments. More comments increase model input cost.
 Comments are individual observations, not authoritative match facts. The
 writer may select one exact excerpt; the server verifies the excerpt against
 the original text and inserts attribution. An invalid selection is discarded

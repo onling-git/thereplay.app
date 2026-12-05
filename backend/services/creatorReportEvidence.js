@@ -1,6 +1,6 @@
 const CreatorComment = require('../models/CreatorComment');
 
-const MAX_COMMENTS = 20;
+const MAX_COMMENTS = 100;
 
 function invalidCreatorQuote(message) {
   return Object.assign(new Error(message), { code: 'INVALID_CREATOR_QUOTE' });
@@ -16,7 +16,10 @@ async function loadCreatorEvidence(matchId, teamId, cutoff) {
   }
   const comments = await CreatorComment.find({
     match_id: Number(matchId), team_id: Number(teamId), status: 'published', createdAt: { $lte: cutoff }
-  }).sort({ createdAt: -1, _id: -1 }).limit(MAX_COMMENTS).lean();
+  }).sort({ createdAt: -1, _id: -1 }).limit(MAX_COMMENTS + 1).lean();
+  if (comments.length > MAX_COMMENTS) {
+    throw new Error(`Creator evidence exceeds the ${MAX_COMMENTS}-comment limit; report generation stopped instead of omitting comments`);
+  }
   return comments.reverse().map(comment => ({
     id: String(comment._id), author: comment.author_name, text: comment.text,
     minute: comment.minute, extra_minute: comment.extra_minute

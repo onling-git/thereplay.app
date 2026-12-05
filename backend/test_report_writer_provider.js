@@ -317,6 +317,7 @@ test('V4 accepts away winner-first scores, goalless prose, punctuation and histo
   const cases = [
     { score: { home: 0, away: 1 }, headline: 'Away won 1-0', prose: 'A 1-0 away victory was secured late.' },
     { score: { home: 0, away: 0 }, headline: 'Neither side found a way through', prose: 'The match ended in a goalless draw.' },
+    { score: { home: 4, away: 1 }, headline: 'Home won 4-1', prose: 'Possession finished 50-50, and both sides completed 85 per cent of their passes.' },
     { score: { home: 2, away: 1 }, headline: 'A late breakthrough', prose: 'The match finished 2:1. Last season they recorded a 4-0 win.' },
     { score: { home: 0, away: 1 }, headline: 'A narrow defeat', prose: 'Home lost 1\u20130.' },
     { score: { home: 1, away: 1 }, headline: 'The points were shared', prose: 'Both sides scored once.' },
@@ -408,6 +409,11 @@ test('Run 1 uses compatible Luna request parameters and preserves legacy overrid
   assert.equal(legacy.model, 'gpt-4o-mini');
   assert.equal(legacy.temperature, 0.3);
   assert.equal(legacy.max_tokens, 3000);
+  process.env.INTERPRETATION_MODEL = 'gpt-6-luna';
+  await interpretMatch({ ...args, creatorComments: Array.from({ length: 29 }, (_, id) => ({ id: String(id), text: 'Observation' })) });
+  assert.equal(create.mock.calls[2].arguments[0].max_completion_tokens, 7275);
+  await interpretMatch({ ...args, creatorComments: Array.from({ length: 100 }, (_, id) => ({ id: String(id), text: 'Observation' })) });
+  assert.equal(create.mock.calls[3].arguments[0].max_completion_tokens, 16000);
   create.mock.mockImplementation(async () => ({ choices: [{ message: { content: '{}' }, finish_reason: 'length' }] }));
   await assert.rejects(interpretMatch(args), /exceeded the completion token limit/);
 });
