@@ -42,7 +42,7 @@ function loadPipeline({ tweets = [], usableTweets = [], creatorEvidence = [], cr
     writtenDossier = dossier;
     trace.requests.push({ kind: 'initial', usage: { input_tokens: 100, output_tokens: 25, cache_read_input_tokens: 200 } });
     if (writerError) throw writerError;
-    return { meta: { writer_provider: 'claude' }, summary_paragraphs: ['Match story'], creator_quote: creatorQuote };
+    return { meta: { writer_provider: 'claude' }, summary_paragraphs: ['Match story', 'Conclusion'], creator_quote: creatorQuote };
   });
   const path = require.resolve('./services/reportPipelineV4');
   const previous = require.cache[path];
@@ -61,17 +61,17 @@ function loadPipeline({ tweets = [], usableTweets = [], creatorEvidence = [], cr
 
 test('creator evidence reaches the writer, adds an exact attributed quote and records possible sources', async () => {
   const creatorEvidence = [
-    { id: 'one', author: 'Creator', text: 'A terrific pass opened the defence.' },
-    { id: 'two', author: 'Creator', text: 'The crowd is loud.' }
+    { id: 'one', author: 'Alex Taylor', text: 'A terrific pass opened the defence.' },
+    { id: 'two', author: 'Alex Taylor', text: 'The crowd is loud.' }
   ];
-  const loaded = loadPipeline({ creatorEvidence, creatorQuote: { source_id: 'one', quote: 'terrific pass' } });
+  const loaded = loadPipeline({ creatorEvidence, creatorQuote: { source_id: 'one', quote: 'terrific pass', after_paragraph: 0 } });
   try {
     const result = await loaded.generate({ matchId: 123, teamSlug: 'home' });
     assert.deepEqual(loaded.interpretedComments, creatorEvidence);
     assert.deepEqual(loaded.writtenDossier.creator_comments, creatorEvidence);
     assert.deepEqual(loaded.writtenDossier.creator_observations.map(item => item.source_id), ['one', 'two']);
     assert.deepEqual(result.report.creator_comment_ids, ['one', 'two']);
-    assert.equal(result.report.summary_paragraphs[1], 'Creator said: “terrific pass”');
+    assert.deepEqual(result.report.summary_paragraphs, ['Match story', 'Alex Taylor said: “terrific pass”', 'Conclusion']);
     assert.equal(result.report.creator_quote, undefined);
     assert.deepEqual(loaded.snapshots.at(-1).run2.output.assembled_report.creator_comment_ids, ['one', 'two']);
   } finally { loaded.restore(); }
@@ -80,11 +80,11 @@ test('creator evidence reaches the writer, adds an exact attributed quote and re
 test('invented creator quote selections are discarded without blocking the report', async () => {
   const loaded = loadPipeline({
     creatorEvidence: [{ id: 'one', author: 'Creator', text: 'A terrific pass.' }],
-    creatorQuote: { source_id: 'one', quote: 'invented text' }
+    creatorQuote: { source_id: 'one', quote: 'invented text', after_paragraph: 0 }
   });
   try {
     const result = await loaded.generate({ matchId: 123, teamSlug: 'home' });
-    assert.deepEqual(result.report.summary_paragraphs, ['Match story']);
+    assert.deepEqual(result.report.summary_paragraphs, ['Match story', 'Conclusion']);
     assert.match(loaded.snapshots.at(-1).validation.warnings[0], /Creator quotation discarded/);
     assert.equal(loaded.snapshots.at(-1).status, 'completed');
   } finally { loaded.restore(); }

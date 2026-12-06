@@ -40,7 +40,8 @@ function applyCreatorQuote(report, evidence) {
   delete report.creator_quote;
   if (selection == null) return;
   if (typeof selection !== 'object' || Array.isArray(selection) ||
-      typeof selection.source_id !== 'string' || typeof selection.quote !== 'string') {
+      typeof selection.source_id !== 'string' || typeof selection.quote !== 'string' ||
+      !Number.isInteger(selection.after_paragraph)) {
     throw invalidCreatorQuote('Invalid creator quotation selection');
   }
   const source = evidence.find(item => item.id === selection.source_id);
@@ -49,7 +50,14 @@ function applyCreatorQuote(report, evidence) {
     throw invalidCreatorQuote('Creator quotation is not an exact excerpt of the selected comment');
   }
   if (!Array.isArray(report.summary_paragraphs)) throw new Error('Report paragraphs are required for creator quotation');
-  report.summary_paragraphs.push(`${source.author} said: “${quote}”`);
+  const author = typeof source.author === 'string' ? source.author.trim() : '';
+  if (!author || /^(?:super[\s_-]*admin|admin|administrator|creator|commentator|user)$/i.test(author)) {
+    throw invalidCreatorQuote('Creator quotation requires a named author, not an administrative or generic label');
+  }
+  if (selection.after_paragraph < 0 || selection.after_paragraph >= report.summary_paragraphs.length - 1) {
+    throw invalidCreatorQuote('Creator quotation must be placed before the final report paragraph');
+  }
+  report.summary_paragraphs.splice(selection.after_paragraph + 1, 0, `${author} said: “${quote}”`);
 }
 
 module.exports = { loadCreatorEvidence, applyCreatorQuote, MAX_COMMENTS };

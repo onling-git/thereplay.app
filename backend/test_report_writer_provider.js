@@ -46,7 +46,7 @@ test('Run 1 uses creator context, rejects unknown creator IDs and never sends re
 
 test('Claude schema permits optional creator quotes and writer receives creator guidance', async () => {
   process.env.CLAUDE_API_KEY = 'test-only';
-  const quote = { source_id: 'one', quote: 'cross reached the striker' };
+  const quote = { source_id: 'one', quote: 'cross reached the striker', after_paragraph: 0 };
   const post = mock.method(axios, 'post', async () => ({
     data: { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ ...report, creator_quote: quote }) }] }
   }));
@@ -56,6 +56,9 @@ test('Claude schema permits optional creator quotes and writer receives creator 
   const payload = post.mock.calls[0].arguments[1];
   assert.ok(payload.output_config.format.schema.properties.creator_quote);
   assert.match(payload.messages[0].content[0].text, /direct creator quote is optional/i);
+  assert.match(payload.messages[0].content[0].text, /do not refer to "the commentary"/i);
+  assert.match(payload.messages[0].content[0].text, /never refer to the provider/i);
+  assert.deepEqual(payload.output_config.format.schema.properties.creator_quote.anyOf[1].required, ['source_id', 'quote', 'after_paragraph']);
   assert.deepEqual(result.creator_quote, quote);
 });
 

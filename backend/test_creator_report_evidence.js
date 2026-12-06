@@ -43,20 +43,26 @@ test('rejects excess creator comments instead of silently excluding earlier obse
 });
 
 test('quotes must be exact source excerpts and attribution is generated from stored data', () => {
-  const evidence = [{ id: '1', author: 'Creator', text: 'A terrific pass opened the defence.' }];
-  const report = { summary_paragraphs: ['Match story'], creator_quote: { source_id: '1', quote: 'terrific pass' } };
+  const evidence = [{ id: '1', author: 'Alex Taylor', text: 'A terrific pass opened the defence.' }];
+  const report = { summary_paragraphs: ['Match story', 'Conclusion'], creator_quote: { source_id: '1', quote: 'terrific pass', after_paragraph: 0 } };
   applyCreatorQuote(report, evidence);
-  assert.deepEqual(report.summary_paragraphs, ['Match story', 'Creator said: “terrific pass”']);
+  assert.deepEqual(report.summary_paragraphs, ['Match story', 'Alex Taylor said: “terrific pass”', 'Conclusion']);
   assert.equal(report.creator_quote, undefined);
   for (const selection of [
-    { source_id: '1', quote: 'a terrific pass' },
-    { source_id: '2', quote: 'terrific pass' },
-    { source_id: '1', quote: '' },
-    { source_id: '1', quote: 'x'.repeat(401) },
+    { source_id: '1', quote: 'a terrific pass', after_paragraph: 0 },
+    { source_id: '2', quote: 'terrific pass', after_paragraph: 0 },
+    { source_id: '1', quote: '', after_paragraph: 0 },
+    { source_id: '1', quote: 'x'.repeat(401), after_paragraph: 0 },
+    { source_id: '1', quote: 'terrific pass' },
+    { source_id: '1', quote: 'terrific pass', after_paragraph: -1 },
+    { source_id: '1', quote: 'terrific pass', after_paragraph: 1 },
     'invalid'
   ]) {
-    assert.throws(() => applyCreatorQuote({ summary_paragraphs: [], creator_quote: selection }, evidence), /creator quotation/i);
+    assert.throws(() => applyCreatorQuote({ summary_paragraphs: ['Story', 'Conclusion'], creator_quote: selection }, evidence), /creator quotation/i);
   }
+  assert.throws(() => applyCreatorQuote({
+    summary_paragraphs: ['Story', 'Conclusion'], creator_quote: { source_id: '1', quote: 'terrific pass', after_paragraph: 0 }
+  }, [{ ...evidence[0], author: 'Super Admin' }]), /named author/i);
   const noQuote = { summary_paragraphs: [], creator_quote: null };
   applyCreatorQuote(noQuote, evidence);
   assert.deepEqual(noQuote.summary_paragraphs, []);

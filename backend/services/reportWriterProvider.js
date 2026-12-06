@@ -16,8 +16,8 @@ const REPORT_RESPONSE_SCHEMA = {
         { type: 'null' },
         {
           type: 'object',
-          properties: { source_id: { type: 'string' }, quote: { type: 'string' } },
-          required: ['source_id', 'quote'],
+          properties: { source_id: { type: 'string' }, quote: { type: 'string' }, after_paragraph: { type: 'integer' } },
+          required: ['source_id', 'quote', 'after_paragraph'],
           additionalProperties: false
         }
       ]

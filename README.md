@@ -246,8 +246,11 @@ Only comments published by the report generation start time are eligible.
 If more than 100 comments are eligible, generation stops with an error rather
 than silently dropping earlier comments. More comments increase model input cost.
 Comments are individual observations, not authoritative match facts. The
-writer may select one exact excerpt; the server verifies the excerpt against
-the original text and inserts attribution. An invalid selection is discarded
+writer incorporates relevant observations in the report's own voice, without
+referring to the commentary or provider. A direct quote is optional and should
+add distinctive, self-contained value. The writer may select one exact excerpt
+and its position; the server verifies the excerpt, requires a named author, and
+inserts attribution before the final paragraph. An invalid selection is discarded
 and logged without blocking the report. An unverified quotation written
 directly into the report prose instead fails generation. All supplied comment
 IDs are stored on the report as possible sources, including comments not
