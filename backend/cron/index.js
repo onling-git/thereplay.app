@@ -598,7 +598,8 @@ function startCrons() {
       if (stagingLiveSyncRun) return;
       stagingLiveSyncRun = runIfNotRunning('staging-southampton-live-sync', async () => {
         try {
-          await require('../services/stagingSouthamptonLiveSync').runLiveSync();
+          const result = await require('../services/stagingSouthamptonLiveSync').runLiveSync();
+          if (result?.matches) console.log(`[staging-live-sync] Checked ${result.matches} Southampton fixture(s) in the live window`);
         } catch (error) {
           const known = /^(Southampton live sync|STAGING_PRODUCTION_READ_URI|Invalid live sync time|Unexpected number|Invalid Southampton match ID|Duplicate staging match|Team mismatch)/;
           console.error('[staging-live-sync] Southampton sync failed:', known.test(error.message || '') ? error.message : error.name);
@@ -612,6 +613,9 @@ function startCrons() {
     };
     scheduledTasks.push(cron.schedule('*/2 * * * *', liveSync));
     void liveSync();
+    console.log(`[staging-live-sync] Enabled; production read URI ${process.env.STAGING_PRODUCTION_READ_URI ? 'configured' : 'MISSING'}`);
+  } else if (/stag(e|ing)/i.test(`${process.env.RAILWAY_ENVIRONMENT_NAME || ''} ${process.env.NODE_ENV || ''}`)) {
+    console.log('[staging-live-sync] Disabled (set STAGING_SOUTHAMPTON_LIVE_SYNC=true to enable)');
   }
 
   // Check if cron jobs should be enabled
