@@ -1,6 +1,6 @@
 const express = require('express');
 const adminAuth = require('../middleware/adminAuth');
-const { generateReportV4, generateBothReportsV4, generateStagingReportV4, getStagingReportV4, promoteStagingReportV4 } = require('../controllers/reportControllerV4');
+const { generateReportV4, generateBothReportsV4, generateStagingReportV4, getStagingReportV4, getStagingEvidenceV4, promoteStagingReportV4 } = require('../controllers/reportControllerV4');
 const { syncFinishedMatch } = require('../controllers/matchSyncController');
 
 const router = express.Router();
@@ -24,6 +24,7 @@ router.post('/:teamSlug/match/:matchId/generate-both', adminAuth(true), async (r
 });
 router.post('/staging/:matchId/:teamSlug', adminAuth(true), generateStagingReportV4);
 router.get('/staging/:matchId/:teamSlug', adminAuth(true), getStagingReportV4);
+router.get('/staging/:matchId/:teamSlug/evidence', adminAuth(true), getStagingEvidenceV4);
 router.post('/staging/:matchId/:teamSlug/promote', adminAuth(true), promoteStagingReportV4);
 
 module.exports = router;

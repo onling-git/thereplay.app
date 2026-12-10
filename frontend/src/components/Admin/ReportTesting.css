@@ -249,3 +249,17 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+.evidence-panel { margin-top: 24px; border-top: 1px solid #ddd; padding-top: 12px; }
+.evidence-toggle { padding: 8px 14px; cursor: pointer; }
+.evidence-body { font-size: 14px; overflow-wrap: anywhere; }
+.evidence-note { color: #555; font-style: italic; }
+.evidence-list { list-style: none; padding: 0; margin: 8px 0; }
+.evidence-item { padding: 6px 8px; margin-bottom: 4px; border-left: 3px solid #bbb; background: #f7f7f7; }
+.evidence-item.interpreted { border-left-color: #2e7d32; }
+.evidence-item.supplied_only { border-left-color: #b26a00; }
+.evidence-observation { margin-top: 4px; color: #2e5d30; }
+.evidence-flag { font-weight: 600; padding: 0 6px; border-radius: 3px; }
+.evidence-flag.on { background: #dff0e0; color: #1b5e20; }
+.evidence-flag.off { background: #f3e0e0; color: #8a1c1c; }
+.evidence-row { color: #555; font-size: 13px; }

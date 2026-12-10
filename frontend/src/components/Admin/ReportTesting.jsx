@@ -7,6 +7,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Copy } from 'lucide-react';
 import * as adminApi from '../../api/adminApi';
 import ReportContent from '../ReportContent/ReportContent';
+import ReportEvidencePanel from './ReportEvidencePanel';
 import './ReportTesting.css';
 
 const DEFAULT_MATCH_ID = '19729157';
@@ -316,6 +317,13 @@ export default function ReportTesting() {
                   </p>
                 )}
                 <ReportContent report={displayedReport} />
+                {viewMode === 'staging' && reportVersion === 'v4' && match && (
+                  <ReportEvidencePanel
+                    key={`${match.match_id}-${teamSlug}-${displayedReport.meta?.generation_id}`}
+                    matchId={match.match_id}
+                    teamSlug={teamSlug}
+                  />
+                )}
               </>
             ) : (
               <p className="report-testing-empty">

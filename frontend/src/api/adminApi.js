@@ -283,6 +283,10 @@ export async function getStagingReport(matchId, teamSlug, { version = 'v2' } = {
   return adminReq(`/api/reports/${reportApiVersion(version)}/staging/${matchId}/${teamSlug}`);
 }
 
+export async function getStagingEvidence(matchId, teamSlug) {
+  return adminReq(`/api/reports/v4/staging/${matchId}/${teamSlug}/evidence`);
+}
+
 export async function generateStagingReport(matchId, teamSlug, { debug = true, version = 'v2', writerProvider = 'openai' } = {}) {
   const query = debug ? '?debug=true' : '';
   return adminReq(`/api/reports/${reportApiVersion(version)}/staging/${matchId}/${teamSlug}${query}`, {
