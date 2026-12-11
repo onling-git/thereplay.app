@@ -107,15 +107,16 @@
   padding: 8px 16px;
   border: 1px solid #ddd;
   background: white;
+  color: #222;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 500;
 }
 
 .report-testing-side-toggle button.active {
-  background: #667eea;
+  background: #4f46a1;
   color: white;
-  border-color: #667eea;
+  border-color: #4f46a1;
 }
 
 .report-testing-view-toggle {
@@ -129,6 +130,7 @@
   padding: 8px 16px;
   border: 1px solid #ddd;
   background: #f7f7f9;
+  color: #222;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 500;
@@ -251,7 +253,7 @@
 }
 
 .evidence-panel { margin-top: 24px; border-top: 1px solid #ddd; padding-top: 12px; }
-.evidence-toggle { padding: 8px 14px; cursor: pointer; }
+.evidence-toggle { padding: 8px 14px; cursor: pointer; background: #f7f7f9; color: #222; border: 1px solid #aaa; }
 .evidence-body { font-size: 14px; overflow-wrap: anywhere; }
 .evidence-note { color: #555; font-style: italic; }
 .evidence-list { list-style: none; padding: 0; margin: 8px 0; }

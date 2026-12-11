@@ -27,3 +27,7 @@ export const publishCreatorComment = (matchId, teamSlug, text) => request(`/matc
 });
 export const hideCreatorComment = (id) => request(`/comments/${encodeURIComponent(id)}/hide`, { method: 'PATCH' });
 export const getCreatorReview = (matchId) => request(`/matches/${encodeURIComponent(matchId)}/review`);
+export const getEditableCreatorComments = (matchId) => request(`/matches/${encodeURIComponent(matchId)}/editable-comments`);
+export const editCreatorComment = (id, text, originalText) => request(`/comments/${encodeURIComponent(id)}`, {
+  method: 'PATCH', body: JSON.stringify({ text, original_text: originalText }),
+});

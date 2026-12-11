@@ -25,6 +25,18 @@ async function loadMatch() {
   await screen.findByText('Published report');
 }
 
+test('defaults to the latest available pipeline when loading and generating a draft', async () => {
+  await loadMatch();
+  expect(screen.getByLabelText('Pipeline')).toHaveValue('v4');
+  expect(adminApi.getStagingReport).toHaveBeenCalledWith(123, 'home', { version: 'v4' });
+  adminApi.generateStagingReport.mockResolvedValue({ report: claudeReport });
+  fireEvent.click(screen.getByRole('button', { name: 'Generate V4 Staging Draft' }));
+  await screen.findByText('Claude draft');
+  expect(adminApi.generateStagingReport).toHaveBeenCalledWith(123, 'home', {
+    debug: true, version: 'v4', writerProvider: 'claude'
+  });
+});
+
 test.each(['v2', 'v3', 'v4'])('%s draft selection sends Claude only to the draft API', async version => {
   await loadMatch();
   fireEvent.change(screen.getByLabelText('Pipeline'), { target: { value: version } });

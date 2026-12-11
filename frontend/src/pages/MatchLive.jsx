@@ -9,7 +9,7 @@ import LiveMatchStructuredData from "../components/LiveMatchStructuredData";
 import { isDismissalEvent, prepareLiveComments } from "../utils/liveCommentary";
 import { getPlayerLineupEvents, getPlayerLineupEventDetails } from "../utils/lineupEvents";
 import { useAuth } from "../contexts/AuthContext";
-import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview } from "../api/creator";
+import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview, getEditableCreatorComments, editCreatorComment } from "../api/creator";
 import "./css/MatchReport.css";
 import "./css/matchLive.css";
 
@@ -45,6 +45,10 @@ export default function MatchLive() {
   const [creatorBusy, setCreatorBusy] = useState(false);
   const [creatorRefresh, setCreatorRefresh] = useState(0);
   const [creatorReview, setCreatorReview] = useState(null);
+  const [editableCommentIds, setEditableCommentIds] = useState([]);
+  const [editingComment, setEditingComment] = useState(null);
+  const [editText, setEditText] = useState("");
+  const [editStatusError, setEditStatusError] = useState("");
 
   useEffect(() => {
     setCreatorText("");
@@ -53,6 +57,10 @@ export default function MatchLive() {
     setCreatorError("");
     setCreatorRefreshError("");
     setCreatorReview(null);
+    setEditableCommentIds([]);
+    setEditingComment(null);
+    setEditText("");
+    setEditStatusError("");
   }, [matchId]);
 
   useEffect(() => {
@@ -83,6 +91,50 @@ export default function MatchLive() {
     timer = setInterval(refresh, 10000);
     return () => { active = false; clearInterval(timer); };
   }, [matchId, creatorRefresh]);
+
+  useEffect(() => {
+    if (!creatorEnabled || user?.role !== "super_admin") {
+      setEditableCommentIds([]);
+      return;
+    }
+    let active = true;
+    let requestNumber = 0;
+    const refresh = async () => {
+      const current = ++requestNumber;
+      try {
+        const result = await getEditableCreatorComments(matchId);
+        if (!active || current !== requestNumber) return;
+        setEditableCommentIds(result.comment_ids);
+        setEditStatusError("");
+      } catch (error) {
+        if (!active || current !== requestNumber) return;
+        setEditableCommentIds([]);
+        setEditStatusError("Could not check which comments can be edited. Please refresh the page.");
+        console.error("Creator edit status refresh failed:", error);
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 10000);
+    return () => { active = false; clearInterval(timer); };
+  }, [matchId, creatorRefresh, creatorEnabled, user?.role]);
+
+  const saveEditedComment = async (event) => {
+    event.preventDefault();
+    if (creatorBusy || !editingComment || !editText.trim()) return;
+    setCreatorBusy(true);
+    setCreatorError("");
+    try {
+      await editCreatorComment(editingComment.id, editText.trim(), editingComment.text);
+      setEditingComment(null);
+      setEditText("");
+      setCreatorRefresh(current => current + 1);
+    } catch (error) {
+      setCreatorError(error.message);
+      setCreatorRefresh(current => current + 1);
+    } finally {
+      setCreatorBusy(false);
+    }
+  };
 
   const saveCreatorComment = async (event) => {
     event.preventDefault();
@@ -753,7 +805,7 @@ export default function MatchLive() {
               <>
                 <form className="creator-comment-form" onSubmit={saveCreatorComment}>
                   <label htmlFor="creator-comment">Add your match commentary</label>
-                  <textarea id="creator-comment" maxLength={2000} value={creatorText}
+                  <textarea id="creator-comment" maxLength={2000} spellCheck={true} value={creatorText}
                     onChange={(event) => setCreatorText(event.target.value)} />
                   <button type="submit" disabled={creatorBusy || !creatorText.trim()}>Publish commentary</button>
                 </form>
@@ -774,6 +826,7 @@ export default function MatchLive() {
             )}
             {creatorError && <p role="alert">{creatorError}</p>}
             {creatorRefreshError && <p role="alert">{creatorRefreshError}</p>}
+            {editStatusError && <p role="alert">{editStatusError}</p>}
             <ul className="comments-list">
               {(() => {
                 const usedEventIds = new Set(); // Track used events to prevent duplicates
@@ -903,9 +956,26 @@ export default function MatchLive() {
                             <time dateTime={c.created_at}>{new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                           </span>
                         </div>
-                        <p>{c.text}</p>
+                        {editingComment?.id === c.id ? (
+                          <form className="creator-comment-form" onSubmit={saveEditedComment}>
+                            <label htmlFor={`edit-comment-${c.id}`}>Edit your commentary</label>
+                            <textarea id={`edit-comment-${c.id}`} maxLength={2000} spellCheck={true}
+                              value={editText} onChange={(event) => setEditText(event.target.value)} />
+                            <button type="submit" disabled={creatorBusy || !editText.trim()}>Save changes</button>
+                            <button type="button" disabled={creatorBusy} onClick={() => setEditingComment(null)}>Cancel</button>
+                          </form>
+                        ) : <p>{c.text}</p>}
                         {user?.role === "super_admin" && (
-                          <button type="button" disabled={creatorBusy} onClick={() => removeCreatorComment(c.id)}>Hide comment</button>
+                          <>
+                            {editableCommentIds.includes(c.id) && editingComment?.id !== c.id && (
+                              <button type="button" disabled={creatorBusy} onClick={() => {
+                                setCreatorError("");
+                                setEditingComment({ id: c.id, text: c.text });
+                                setEditText(c.text);
+                              }}>Edit comment</button>
+                            )}
+                            <button type="button" disabled={creatorBusy} onClick={() => removeCreatorComment(c.id)}>Hide comment</button>
+                          </>
                         )}
                       </li>
                     );

@@ -8,6 +8,15 @@ const creatorCommentSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true, maxlength: 2000 },
   minute: { type: Number, default: null },
   extra_minute: { type: Number, default: null },
+  edit_history: {
+    type: [{
+      text: { type: String, required: true },
+      edited_at: { type: Date, required: true },
+      edited_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
+    }],
+    default: [],
+    select: false
+  },
   status: { type: String, enum: ['published', 'hidden'], default: 'published' },
   hidden_at: { type: Date, default: null },
   hidden_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }

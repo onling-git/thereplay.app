@@ -11,6 +11,7 @@ import ReportEvidencePanel from './ReportEvidencePanel';
 import './ReportTesting.css';
 
 const DEFAULT_MATCH_ID = '19729157';
+const REPORT_VERSIONS = ['v4', 'v3', 'v2'];
 
 function slugify(name) {
   return String(name || '')
@@ -24,7 +25,7 @@ export default function ReportTesting() {
   const [matchIdInput, setMatchIdInput] = useState(DEFAULT_MATCH_ID);
   const [match, setMatch] = useState(null);
   const [side, setSide] = useState('home'); // 'home' | 'away'
-  const [reportVersion, setReportVersion] = useState('v4');
+  const [reportVersion, setReportVersion] = useState(REPORT_VERSIONS[0]);
   const [writerProvider, setWriterProvider] = useState('claude');
   const [comparisonReport, setComparisonReport] = useState(null);
   const [viewMode, setViewMode] = useState('live'); // 'live' | 'staging'
@@ -226,9 +227,9 @@ export default function ReportTesting() {
               onChange={(e) => handleVersionChange(e.target.value)}
               disabled={busy}
             >
-              <option value="v2">V2</option>
-              <option value="v3">V3</option>
-              <option value="v4">V4</option>
+              {REPORT_VERSIONS.map(version => (
+                <option key={version} value={version}>{version.toUpperCase()}</option>
+              ))}
             </select>
             <label htmlFor="report-writer-select">Draft writer</label>
             <select

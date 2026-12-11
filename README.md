@@ -238,6 +238,12 @@ author's display name, match minute when available, and posting time. The page
 refreshes creator comments every ten seconds. Setting the flag to anything
 other than `true` disables the endpoints without deleting existing comments.
 
+The author can edit their own published comment until that team's published
+report or staging draft exists. Editing is unavailable while a V4 report is
+being generated for that team. Previous text and the editor are retained in a
+private edit history. The comment editor requests the browser's built-in
+spellcheck; availability depends on the browser and its language settings.
+
 When the flag is enabled, V4 report generation supplies all (up to 100)
 published comments for the focused match and team to both the interpreter
 and report writer. Source-linked creator observations from the interpreter are

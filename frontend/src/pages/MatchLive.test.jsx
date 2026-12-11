@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useParams } from 'react-router-dom';
 import useSSE from '../hooks/useSSE';
 import { getMatch, getTeamSnapshot, getMatchSchema } from '../api';
-import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview } from '../api/creator';
+import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview, getEditableCreatorComments, editCreatorComment } from '../api/creator';
 import { useAuth } from '../contexts/AuthContext';
 import MatchLive from './MatchLive';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('../api/creator', () => ({
   getCreatorComments: jest.fn(), publishCreatorComment: jest.fn(), hideCreatorComment: jest.fn(), getCreatorReview: jest.fn(),
+  getEditableCreatorComments: jest.fn(), editCreatorComment: jest.fn(),
 }));
 jest.mock('react-router-dom', () => ({
   useParams: jest.fn(),
@@ -46,6 +47,7 @@ const script = () => document.getElementById('live-match-structured-data');
 beforeEach(() => {
   useAuth.mockReturnValue({ user: null });
   getCreatorComments.mockRejectedValue({ status: 404 });
+  getEditableCreatorComments.mockResolvedValue({ comment_ids: [] });
   useParams.mockReturnValue({ teamSlug: 'southampton', matchId: '19729063' });
   useSSE.mockReturnValue({ data: null, status: 'open' });
   getMatch.mockResolvedValue(match);
@@ -79,6 +81,36 @@ test('interleaves attributed creator commentary and allows a super admin to publ
   fireEvent.click(screen.getByRole('button', { name: 'Hide comment' }));
   await waitFor(() => expect(hideCreatorComment).toHaveBeenCalledWith('one'));
   expect(await screen.findByRole('link', { name: 'Report to check' })).toHaveAttribute('href', '/southampton/match/19729063/report');
+});
+
+test('allows an eligible comment to be edited with browser spellcheck', async () => {
+  useAuth.mockReturnValue({ user: { role: 'super_admin' } });
+  getCreatorComments.mockResolvedValue({ comments: [{
+    id: 'one', author_name: 'Creator', minute: 75, text: 'Original text', created_at: '2026-10-17T20:00:00Z',
+  }] });
+  getEditableCreatorComments.mockResolvedValue({ comment_ids: ['one'] });
+  editCreatorComment.mockResolvedValue({});
+  render(<MatchLive />);
+  const add = await screen.findByLabelText('Add your match commentary');
+  expect(add).toHaveAttribute('spellcheck', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit comment' }));
+  const input = screen.getByLabelText('Edit your commentary');
+  expect(input).toHaveValue('Original text');
+  expect(input).toHaveAttribute('spellcheck', 'true');
+  fireEvent.change(input, { target: { value: 'Corrected text' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(editCreatorComment).toHaveBeenCalledWith('one', 'Corrected text', 'Original text'));
+});
+
+test('does not offer editing when a report or draft already exists', async () => {
+  useAuth.mockReturnValue({ user: { role: 'super_admin' } });
+  getCreatorComments.mockResolvedValue({ comments: [{
+    id: 'one', author_name: 'Creator', text: 'Locked comment', created_at: '2026-10-17T20:00:00Z',
+  }] });
+  render(<MatchLive />);
+  await screen.findByText('Locked comment');
+  await waitFor(() => expect(getEditableCreatorComments).toHaveBeenCalled());
+  expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument();
 });
 
 test('renders the backend canonical graph and refreshes it when SSE changes the match', async () => {
