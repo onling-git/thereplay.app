@@ -1,8 +1,8 @@
 # Club voice and Match Live: planning notes
 
-Status: **Planning only**. Recorded 11 December 2026 for discussion after the
-weekend. Do not start implementation or change prompts based on this document
-without agreeing the scope and completing the current feature testing first.
+Status: The agreed existing-content Match Live layout may be implemented on
+`feature/club-voice-match-live` while the current feature branch is tested.
+Do not change report prompts or include unfinished new work in that release.
 
 ## Before starting the next changes
 
@@ -11,10 +11,10 @@ without agreeing the scope and completing the current feature testing first.
 - Test the Southampton production-to-staging live sync during the next match.
   The sync is enabled and no failures were reported, but an actual match update
   has not yet verified it.
-- Complete the X publishing dry run. The promoted Southampton v Burnley report
-  was queued in dry-run mode, but failed because the staging Southampton record
-  has no primary hashtag. Investigate how to configure and retry it without
-  inadvertently changing the separate fan feed. No post was sent.
+- The promoted Southampton v Burnley report's X dry run succeeded after adding
+  the missing staging primary hashtag. The publisher was run locally against
+  staging; a fresh end-to-end Railway worker run and live X posting remain
+  untested. No post was sent.
 - Review launch readiness without going live: deployment targets and feature
   flags, reports for other teams, Southampton-only X eligibility, and the
   existing fan feed. Live X posting remains untested.
@@ -80,6 +80,23 @@ Plan an accessible mobile arrangement and an appropriate layout when video or
 other optional cards are unavailable. The existing tabs and their behaviour
 need to be reviewed before deciding precisely how cards and views interact.
 
+### Agreed first scope: existing match content
+
+- Replace the single set of content tabs with cards, reusing the existing
+  commentary, key events, lineup, statistics and standings features.
+- On desktop, commentary and key events are separate visible cards, with lineups
+  in the right column; statistics and the live table come lower on the page.
+- On mobile, after the score, order cards as video (when available), commentary,
+  key events, lineups, then the lower-priority statistics and live table.
+- Default the lineup to the club whose match page is being viewed, whether
+  home or away. If the club cannot be identified, default to the home team.
+  Keep both formation and list views available.
+- This first scope uses existing content. The video card is conditional on a
+  future watch-along feature; do not add a non-functional placeholder.
+  Match community, blogs and changes to report generation remain separate.
+- Preserve existing match updates, commentary controls, event and lineup
+  details, accessibility and unavailable-data states.
+
 ## Community conversation
 
 The preferred starting point is **one match-specific conversation**, available
@@ -98,11 +115,9 @@ sentiment would be described. The current report pipeline stays unchanged.
   voice; how correction, removal and moderation should work.
 - Watch-along provider and format, how a club voice makes a stream available,
   and how explicit join/enable consent, privacy and playback should work.
-- Exact mobile layout, card ordering and behaviour when no video is available.
-- Lineup default when a visitor follows neither team or follows both.
+- Exact sizing and card behaviour at different screen widths.
 - How match conversation relates to the existing team community, and what
   moderation and reporting are needed before launch.
 - Whether and how on-platform blogs and community sentiment should be added;
   neither is a decision to implement now.
-- Scope, sequencing, accessibility, test plan and release/feature-flag
-  strategy after the current feature work is tested.
+- Scope, sequencing, accessibility, test plan and release/feature-flag strategy.

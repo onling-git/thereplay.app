@@ -30,7 +30,6 @@ export default function MatchLive() {
   // eslint-disable-next-line no-unused-vars
   const [follow, setFollow] = useState(true);
   const [teamData, setTeamData] = useState({ home: null, away: null });
-  const [activeTab, setActiveTab] = useState("commentary");
   const [activeLineupTeam, setActiveLineupTeam] = useState("home");
   const [standings, setStandings] = useState(null);
   const [loadingStandings, setLoadingStandings] = useState(false);
@@ -49,6 +48,12 @@ export default function MatchLive() {
   const [editingComment, setEditingComment] = useState(null);
   const [editText, setEditText] = useState("");
   const [editStatusError, setEditStatusError] = useState("");
+
+  useEffect(() => {
+    const awaySlug = matchSnapshot?.teams?.away?.team_slug;
+    const homeSlug = matchSnapshot?.teams?.home?.team_slug;
+    setActiveLineupTeam(awaySlug && awaySlug === teamSlug && homeSlug !== teamSlug ? "away" : "home");
+  }, [matchId, teamSlug, matchSnapshot?.teams?.home?.team_slug, matchSnapshot?.teams?.away?.team_slug]);
 
   useEffect(() => {
     setCreatorText("");
@@ -763,44 +768,9 @@ export default function MatchLive() {
         className="adsense-inline adsense-medium-rectangle"
       />
 
-      {/* Tab Navigation */}
-      <div className="tab-navigation">
-        <div
-          className={`tab-button ${activeTab === "commentary" ? "active" : ""} tabs-left`}
-          onClick={() => setActiveTab("commentary")}
-        >
-          Commentary
-        </div>
-        <div
-          className={`tab-button ${activeTab === "keyevents" ? "active" : ""}`}
-          onClick={() => setActiveTab("keyevents")}
-        >
-          Key Events
-        </div>
-        <div
-          className={`tab-button ${activeTab === "lineups" ? "active" : ""}`}
-          onClick={() => setActiveTab("lineups")}
-        >
-          Lineups
-        </div>
-        <div
-          className={`tab-button ${activeTab === "stats" ? "active" : ""}`}
-          onClick={() => setActiveTab("stats")}
-        >
-          Stats
-        </div>
-        <div
-          className={`tab-button ${activeTab === "table" ? "active" : ""} tabs-right`}
-          onClick={() => setActiveTab("table")}
-        >
-          Table
-        </div>
-      </div>
-
-      {/* Tab Content */}
-      <div className="tab-content">
-        {activeTab === "commentary" && (
-          <div className="tab-panel commentary-panel">
+      <div className="match-live-grid">
+          <section className="match-live-section commentary-panel" aria-labelledby="match-commentary-heading">
+            <h2 id="match-commentary-heading">Commentary</h2>
             {creatorEnabled && user?.role === "super_admin" && (
               <>
                 <form className="creator-comment-form" onSubmit={saveCreatorComment}>
@@ -1241,11 +1211,10 @@ export default function MatchLive() {
                 });
               })()}
             </ul>
-          </div>
-        )}
+          </section>
 
-        {activeTab === "keyevents" && (
-          <div className="tab-panel keyevents-panel">
+          <section className="match-live-section keyevents-panel" aria-labelledby="match-events-heading">
+            <h2 id="match-events-heading">Key Events</h2>
             <div className="key-events-list">
               <div className="key-events-list-team-names">
                 <span>{matchSnapshot.teams?.home?.team_name}</span>
@@ -1402,21 +1371,22 @@ export default function MatchLive() {
                 });
               })()}
             </div>
-          </div>
-        )}
+          </section>
 
-        {activeTab === "lineups" && (
-          <div className="tab-panel lineups-panel">
+          <section className="match-live-section lineups-panel" aria-labelledby="match-lineups-heading">
+            <h2 id="match-lineups-heading">Lineups</h2>
             {/* Team Selection Toggle */}
             <div className="lineup-team-toggle">
               <button
                 className={`team-toggle-button ${activeLineupTeam === "home" ? "active" : ""}`}
+                aria-pressed={activeLineupTeam === "home"}
                 onClick={() => setActiveLineupTeam("home")}
               >
                 {matchSnapshot?.teams?.home?.team_name || "Home"}
               </button>
               <button
                 className={`team-toggle-button ${activeLineupTeam === "away" ? "active" : ""}`}
+                aria-pressed={activeLineupTeam === "away"}
                 onClick={() => setActiveLineupTeam("away")}
               >
                 {matchSnapshot?.teams?.away?.team_name || "Away"}
@@ -1993,11 +1963,10 @@ export default function MatchLive() {
                 }
               })()}
             </div>
-          </div>
-        )}
+          </section>
 
-        {activeTab === "stats" && (
-          <div className="tab-panel stats-panel">
+          <section className="match-live-section stats-panel" aria-labelledby="match-stats-heading">
+            <h2 id="match-stats-heading">Stats</h2>
             <div className="stats-content">
               {(() => {
                 // Check if match is inplay or finished to show statistics
@@ -2164,11 +2133,10 @@ export default function MatchLive() {
                 );
               })()}
             </div>
-          </div>
-        )}
+          </section>
 
-        {activeTab === "table" && (
-          <div className="tab-panel table-panel">
+          <section className="match-live-section table-panel" aria-labelledby="match-table-heading">
+            <h2 id="match-table-heading">Live Table</h2>
             <div className="table-content">
               {loadingStandings ? (
                 <div className="standings-loading">
@@ -2257,8 +2225,7 @@ export default function MatchLive() {
                 </div>
               )}
             </div>
-          </div>
-        )}
+          </section>
       </div>
 
       {/* Footer Ad */}

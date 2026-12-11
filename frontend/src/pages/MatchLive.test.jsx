@@ -113,6 +113,28 @@ test('does not offer editing when a report or draft already exists', async () =>
   expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument();
 });
 
+test('displays the match cards in mobile reading order and defaults to the away team for its page', async () => {
+  useParams.mockReturnValue({ teamSlug: 'portsmouth', matchId: '19729063' });
+  const { rerender } = render(<MatchLive />);
+  const lineup = await screen.findByRole('region', { name: 'Lineups' });
+  const cards = [...lineup.parentElement.children].map(element => element.querySelector('h2')?.textContent);
+  expect(cards).toEqual(['Commentary', 'Key Events', 'Lineups', 'Stats', 'Live Table']);
+  await waitFor(() => expect(within(lineup).getByRole('button', { name: 'Portsmouth' })).toHaveAttribute('aria-pressed', 'true'));
+  fireEvent.click(within(lineup).getByRole('button', { name: 'Southampton' }));
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+  useSSE.mockReturnValue({ data: { match_id: match.match_id, score: { home: 1, away: 0 } }, status: 'open' });
+  rerender(<MatchLive />);
+  await waitFor(() => expect(screen.getByText('1:0')).toBeInTheDocument());
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('defaults to the home lineup when the page team is not in the match', async () => {
+  useParams.mockReturnValue({ teamSlug: 'unknown', matchId: '19729063' });
+  render(<MatchLive />);
+  const lineup = await screen.findByRole('region', { name: 'Lineups' });
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('renders the backend canonical graph and refreshes it when SSE changes the match', async () => {
   const { rerender, unmount } = render(<MatchLive />);
   await waitFor(() => expect(script()).not.toBeNull());
@@ -181,7 +203,7 @@ test('uses the report score card while retaining live scores, status and team ev
   expect(within(card).queryByText('1:0')).not.toBeInTheDocument();
 });
 
-test('merges goal commentary and highlights second-yellow dismissals across tabs', async () => {
+test('merges goal commentary and shows key events in a separate card', async () => {
   getMatch.mockResolvedValue({
     ...match,
     events: [
@@ -211,11 +233,10 @@ test('merges goal commentary and highlights second-yellow dismissals across tabs
   expect(within(dismissalComment).getByText('RED CARD')).toBeInTheDocument();
   expect(dismissalComment).toHaveTextContent('Cameron Bragg receives a second yellow card.');
   expect(dismissalComment).not.toHaveTextContent('YELLOWREDCARD');
-  expect(screen.getAllByText('Cameron Bragg')).toHaveLength(2);
-  expect(screen.getByText('🟥')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('Key Events'));
-  expect(screen.getAllByText('Cameron Bragg')).toHaveLength(3);
-  expect(screen.getAllByText('🟥')).toHaveLength(2);
+  const eventsCard = screen.getByRole('region', { name: 'Key Events' });
+  expect(within(eventsCard).getAllByText('Cameron Bragg')).toHaveLength(2);
+  expect(within(eventsCard).getByText('🟥')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Commentary' })).toContainElement(goalComment);
 });
 
 test('shows counted pitch badges, replaces yellow with red on live updates, and leaves the bench unchanged', async () => {
@@ -245,7 +266,7 @@ test('shows counted pitch badges, replaces yellow with red on live updates, and 
   });
   const { rerender } = render(<MatchLive />);
   await screen.findByText('Commentary');
-  fireEvent.click(screen.getByText('Lineups'));
+  expect(screen.getByRole('region', { name: 'Lineups' })).toBeInTheDocument();
   expect(screen.getAllByRole('img', { name: '2 goals' })).toHaveLength(1);
   expect(screen.getByRole('img', { name: '2 goals' })).toHaveTextContent('2');
   expect(screen.getAllByRole('img', { name: '2 assists' })).toHaveLength(1);

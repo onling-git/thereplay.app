@@ -8,6 +8,46 @@
   min-width: 0;
 }
 
+.match-live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "commentary lineups"
+    "events lineups"
+    "stats stats"
+    "table table";
+  gap: 16px;
+  align-items: start;
+  margin: 20px 0;
+}
+
+.match-live-section {
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.match-live-section > h2 {
+  margin: 0 0 12px;
+  color: var(--text-main);
+  font-size: 1.15rem;
+}
+
+.match-live-grid .commentary-panel { grid-area: commentary; }
+.match-live-grid .keyevents-panel { grid-area: events; }
+.match-live-grid .lineups-panel { grid-area: lineups; }
+.match-live-grid .stats-panel { grid-area: stats; }
+.match-live-grid .table-panel { grid-area: table; }
+
+@media (max-width: 768px) {
+  .match-live-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "commentary" "events" "lineups" "stats" "table";
+  }
+}
+
 .match-live-date {
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 500;
@@ -194,9 +234,7 @@
   padding-left: 0;
   padding: 15px 30px;
   margin: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  max-height: 50vh;
+  overflow-wrap: anywhere;
 }
 
 .creator-comment-form {
