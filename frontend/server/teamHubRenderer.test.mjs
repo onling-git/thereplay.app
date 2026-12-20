@@ -6,7 +6,7 @@ import { onRequest } from '../functions/_middleware.js';
 const team = { id: 65, slug: 'southampton', name: 'Southampton', venue: { name: "St Mary's" },
   story: { content: 'A club story' }, privateField: 'not-for-html' };
 const recent = {
-  match_id: 123, date: '2026-01-01T12:00:00Z',
+  match_id: 123, date: '2026-01-01T12:00:00Z', report_available: true,
   teams: { home: { team_name: 'Arsenal', team_slug: 'arsenal' }, away: { team_name: 'Southampton', team_slug: 'southampton' } },
   match_status: { state: 'FT' }, score: { home: 2, away: 1 },
 };
@@ -46,6 +46,18 @@ test('renders the actual hub cards, stories and links without adding an overview
   assert.doesNotMatch(html, /Southampton overview|not-for-html/);
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.equal(result.headers.get('etag'), null);
+});
+
+test('does not advertise a report that is unavailable', async () => {
+  const result = await renderTeamHubHtml(context(), async url => {
+    const body = responses(url);
+    if (new URL(url).pathname.endsWith('/fixtures')) {
+      return Response.json({ ...body, recent: body.recent.map(match => ({ ...match, report_available: false })) });
+    }
+    return Response.json(body);
+  });
+  assert.equal(result.status, 200);
+  assert.doesNotMatch(await result.text(), /href="\/southampton\/match\/123\/report"/);
 });
 
 test('production uses the production API and preview uses staging', async () => {

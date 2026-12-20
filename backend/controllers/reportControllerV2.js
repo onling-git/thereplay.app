@@ -260,43 +260,16 @@ async function batchGenerateReports(req, res) {
           continue;
         }
         
-        // Generate for both home and away teams
-        const homeSlug = match.home_team_slug || `__home_${matchId}`;
-        const awaySlug = match.away_team_slug || `__away_${matchId}`;
-        
-        const homeReport = await generateReportPipeline({
+        const reports = await generateBothReportsV2(matchId);
+        const failures = Object.entries(reports).filter(([, report]) => report?.error);
+        const generated = Object.values(reports).some(report => report && !report.error);
+        if (generated) results.push({
           matchId,
-          teamSlug: homeSlug,
-          options: {}
-        });
-        
-        const awayReport = await generateReportPipeline({
-          matchId,
-          teamSlug: awaySlug,
-          options: {}
-        });
-        
-        // Save both
-        await saveReportToDatabase({
-          report: homeReport.report,
-          matchId,
-          teamSlug: homeSlug,
-          metadata: homeReport.metadata
-        });
-        
-        await saveReportToDatabase({
-          report: awayReport.report,
-          matchId,
-          teamSlug: awaySlug,
-          metadata: awayReport.metadata
-        });
-        
-        results.push({
-          matchId,
-          home: homeSlug,
-          away: awaySlug,
+          home: reports.home && !reports.home.error ? match.home_team_slug || `__home_${matchId}` : null,
+          away: reports.away && !reports.away.error ? match.away_team_slug || `__away_${matchId}` : null,
           success: true
         });
+        if (failures.length) errors.push({ matchId, error: failures.map(([side, report]) => `${side}: ${report.error}`).join('; ') });
         
       } catch (err) {
         console.error(`[batchGenerateReports] Error for match ${matchId}:`, err);
@@ -314,7 +287,7 @@ async function batchGenerateReports(req, res) {
       summary: {
         total: matchIds.length,
         successful: results.length,
-        failed: errors.length
+        failed: matchIds.length - results.length
       }
     });
     

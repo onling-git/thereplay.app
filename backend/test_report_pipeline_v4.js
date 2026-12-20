@@ -195,7 +195,7 @@ test('preparation never collects or reads reporter tweets for either team', asyn
   mock.method(Team, 'findOne', filter => ({
     lean: async () => {
       const id = filter.id || (filter.slug === 'home' ? 1 : 2);
-      return { id, country_id: 462, name: id === 1 ? 'Home' : 'Away', slug: id === 1 ? 'home' : 'away', twitter: { reporters: [{ handle: `reporter${id}` }] } };
+      return { id, country_id: 462, report_generation_enabled: true, name: id === 1 ? 'Home' : 'Away', slug: id === 1 ? 'home' : 'away', twitter: { reporters: [{ handle: `reporter${id}` }] } };
     }
   }));
   const findTweets = mock.method(Tweet, 'find', () => assert.fail('Reporter tweets must not be read'));

@@ -26,7 +26,7 @@ function fixture(overrides = {}) {
 test('missing-report monitor excludes foreign teams and unconfirmed results, but rechecks corrected data', async () => {
   let matches = [fixture({ score: { home: null, away: null } })];
   mock.method(Match, 'find', () => ({ lean: async () => matches }));
-  mock.method(Team, 'findOne', query => ({ lean: async () => ({ country_id: query.slug === 'home' ? 462 : 32 }) }));
+  mock.method(Team, 'findOne', query => ({ lean: async () => ({ country_id: query.slug === 'home' ? 462 : 32, report_generation_enabled: true, report_generation_started_at: new Date('2000-01-01') }) }));
   mock.method(Report, 'find', () => ({ lean: async () => [] }));
   const leagues = require('./utils/leagueHelper');
   mock.method(leagues, 'getEnabledLeagueIds', async () => [8]);
@@ -48,8 +48,18 @@ test('missing-report monitor excludes foreign teams and unconfirmed results, but
 
 test('completion monitoring does not wait for an ineligible opponents report', async () => {
   mock.method(Match, 'findOne', () => ({ lean: async () => fixture({ reports: { home: 'saved-report' } }) }));
-  mock.method(Team, 'findOne', query => ({ lean: async () => ({ country_id: query.slug === 'home' ? 462 : 32 }) }));
+  mock.method(Team, 'findOne', query => ({ lean: async () => ({ country_id: query.slug === 'home' ? 462 : 32, report_generation_enabled: true, report_generation_started_at: new Date('2000-01-01') }) }));
   const result = await Monitor.monitorMatchReports(123, { timeout: 0 });
   assert.equal(result.success, true);
   assert.deepEqual(result.reports, { home: true, away: false });
+});
+
+test('completion monitoring does not wait for disabled or not-yet-active teams', async () => {
+  mock.method(Match, 'findOne', () => ({ lean: async () => fixture({ reports: {} }) }));
+  mock.method(Team, 'findOne', query => ({ lean: async () => ({
+    country_id: 462, report_generation_enabled: query.slug === 'home',
+    report_generation_started_at: new Date()
+  }) }));
+  const result = await Monitor.monitorMatchReports(123, { timeout: 0 });
+  assert.equal(result.success, true);
 });

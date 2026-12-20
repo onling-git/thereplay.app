@@ -38,7 +38,22 @@ async function assertEnglishReportTeam(match, teamSlug) {
       status: 403, code: 'REPORT_TEAM_NOT_ELIGIBLE'
     });
   }
-  return require('./coveragePolicy').assertReportTeam(match, team);
+  await require('./coveragePolicy').assertReportTeam(match, team);
+  if (team.report_generation_enabled !== true) {
+    throw Object.assign(new Error(`Report generation is disabled for ${teamSlug}.`), {
+      status: 403, code: 'REPORT_TEAM_NOT_ELIGIBLE'
+    });
+  }
+  return team;
+}
+
+function automaticTeamSkipReason(match, team) {
+  const started = new Date(team.report_generation_started_at).getTime();
+  const kickoff = new Date(match.match_info?.starting_at || match.date).getTime();
+  if (!team.report_generation_started_at || !Number.isFinite(started) || !Number.isFinite(kickoff) || kickoff < started) {
+    return 'Match predates team report activation; historical backfill requires explicit regeneration.';
+  }
+  return null;
 }
 
 function automaticMatchSkipReason(match) {
@@ -61,4 +76,4 @@ async function automaticReportSkipReason(match) {
   return null;
 }
 
-module.exports = { generationDisabledReason, assertGenerationEnabled, withManualDraftGeneration, assertEnglishReportTeam, automaticMatchSkipReason, automaticReportSkipReason };
+module.exports = { generationDisabledReason, assertGenerationEnabled, withManualDraftGeneration, assertEnglishReportTeam, automaticTeamSkipReason, automaticMatchSkipReason, automaticReportSkipReason };

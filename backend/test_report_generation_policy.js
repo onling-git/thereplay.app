@@ -50,7 +50,7 @@ test('report eligibility delegates to selected club and competition coverage', a
     return team;
   });
   mock.method(Team, 'findOne', query => ({ lean: async () => ({
-    id: query.id, country_id: query.id === 1 ? 462 : 32
+    id: query.id, country_id: query.id === 1 ? 462 : 32, report_generation_enabled: true
   }) }));
   const match = { match_id: 123, teams: {
     home: { team_id: 1, team_slug: 'english-club' },
@@ -58,6 +58,21 @@ test('report eligibility delegates to selected club and competition coverage', a
   } };
   await policy.assertEnglishReportTeam(match, 'english-club');
   await assert.rejects(policy.assertEnglishReportTeam(match, 'spanish-club'), { code: 'REPORT_TEAM_NOT_ELIGIBLE' });
+});
+
+test('team switch fails closed and automatic activation excludes historical fixtures', async () => {
+  mock.method(require('./services/coveragePolicy'), 'assertReportTeam', async (_match, team) => team);
+  let team = { id: 1, report_generation_enabled: false };
+  mock.method(Team, 'findOne', () => ({ lean: async () => team }));
+  const match = { match_id: 123, date: new Date('2026-10-20T15:00:00Z'), teams: {
+    home: { team_id: 1, team_slug: 'southampton' }
+  } };
+  await assert.rejects(policy.assertEnglishReportTeam(match, 'southampton'), { code: 'REPORT_TEAM_NOT_ELIGIBLE' });
+  team = { ...team, report_generation_enabled: true, report_generation_started_at: new Date('2026-10-21T08:00:00Z') };
+  assert.equal(await policy.assertEnglishReportTeam(match, 'southampton'), team);
+  assert.match(policy.automaticTeamSkipReason(match, team), /historical backfill/);
+  assert.equal(policy.automaticTeamSkipReason({ ...match, date: new Date('2026-10-22') }, team), null);
+  assert.match(policy.automaticTeamSkipReason(match, { ...team, report_generation_started_at: null }), /historical backfill/);
 });
 
 test('unknown teams and missing country metadata fail closed', async () => {
@@ -81,4 +96,15 @@ test('activation does not schedule a historical paid-report backlog', async () =
   }));
   const match = { date: new Date('2026-10-20T15:00:00Z'), match_info: { league: { id: 8 } }, match_status: { state: 'FT' }, score: { home: 1, away: 0 } };
   assert.match(await policy.automaticReportSkipReason(match), /predates report activation/);
+});
+
+test('switching generation off does not remove a published report from the sitemap', () => {
+  const { entriesFor } = require('./utils/sitemap');
+  const team = { slug: 'southampton', name: 'Southampton', report_generation_enabled: false };
+  const match = { teams: { home: { team_slug: team.slug } }, reports: { home: 'report-1' } };
+  const reports = [{ _id: 'report-1', match_id: 123, team_slug: team.slug, headline: 'Match report', match }];
+  const entries = entriesFor('reports', { teams: [team], reports });
+  assert.equal(entries.length, 1);
+  assert.ok(entries[0].loc.endsWith('/southampton/match/123/report'));
+  assert.equal(entriesFor('reports', { teams: [team], reports: [] }).length, 0);
 });

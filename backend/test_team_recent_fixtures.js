@@ -2,6 +2,7 @@ const { test, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const Match = require('./models/Match');
 const Team = require('./models/Team');
+const Report = require('./models/Report');
 const policy = require('./services/coveragePolicy');
 const { getTeamMatchesFromDb } = require('./utils/teamMatchUtils');
 const { refreshTeamCache } = require('./utils/teamCacheUtils');
@@ -86,6 +87,12 @@ test('recent fixtures endpoint returns latest results across competitions, inclu
   const nextCup = fixture(19884062, 27, 27917, new Date(Date.now() + 86400000).toISOString(), 'NS');
   const recentCup = fixture(123, 27, 27917, '2026-10-20T18:45:00Z', 'FT_PEN');
   const recent = [latest, recentCup, oldCup];
+  latest.reports = { home: 'published' };
+  recentCup.reports = { home: 'missing' };
+  mock.method(policy, 'getCoverage', async () => ({
+    teams: [team], teamIds: [3], competitionIds: [8, 27], reportCompetitionIds: [8, 27]
+  }));
+  mock.method(Report, 'aggregate', async () => [{ _id: 'published', match_id: latest.match_id, team_slug: team.slug }]);
   mock.method(Match, 'find', filter => {
     const text = JSON.stringify(filter);
     assert.ok(!text.includes('season.id'));
@@ -112,4 +119,7 @@ test('recent fixtures endpoint returns latest results across competitions, inclu
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body.recent.map(row => row.match_id), [latest.match_id, recentCup.match_id, oldCup.match_id]);
   assert.equal(res.body.upcoming[0].match_id, nextCup.match_id);
+  assert.equal(res.body.recent[0].report_available, true);
+  assert.equal(res.body.recent[1].report_available, false);
+  assert.equal(res.body.recent[2].report_available, false);
 });

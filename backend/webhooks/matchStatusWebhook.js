@@ -3,7 +3,7 @@
 // Triggered when a match status changes to "Finished"
 
 const Match = require('../models/Match');
-const { generateBothReportsV4ForMatch, generateReportV4ForTeam } = require('../controllers/reportControllerV4');
+const { generateBothReportsV4ForMatch } = require('../controllers/reportControllerV4');
 const { syncStandingsByLeague } = require('../services/standingsService');
 const { isFinishedState } = require('../services/matchOutcome');
 const { isFinishedMatch } = require('../services/reportMatchReadiness');
@@ -124,17 +124,7 @@ async function checkRecentlyFinishedMatches() {
     
     
     for (const match of matches) {
-      // Generate missing reports
-      const homeSlug = match.home_team_slug || `__home_${match.match_id}`;
-      const awaySlug = match.away_team_slug || `__away_${match.match_id}`;
-      
-      if (!match.reports?.home) {
-        await processReportForTeam(match.match_id, homeSlug);
-      }
-      
-      if (!match.reports?.away) {
-        await processReportForTeam(match.match_id, awaySlug);
-      }
+      await generateBothReportsV4ForMatch(match.match_id, { trigger: 'recent-finished-check' });
       
       // Add delay between matches to avoid overwhelming the API
       await delay(2000);
@@ -143,19 +133,6 @@ async function checkRecentlyFinishedMatches() {
     
   } catch (err) {
     console.error('[checkRecentlyFinishedMatches] Error:', err);
-  }
-}
-
-/**
- * Helper to generate and save a report for a single team
- */
-async function processReportForTeam(matchId, teamSlug) {
-  try {
-    await generateReportV4ForTeam(matchId, teamSlug, { trigger: 'recent-finished-check' });
-    
-  } catch (err) {
-    console.error(`[processReportForTeam] ❌ Error for ${teamSlug}:`, err);
-    throw err;
   }
 }
 

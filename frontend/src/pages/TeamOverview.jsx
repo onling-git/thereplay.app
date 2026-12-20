@@ -125,6 +125,7 @@ const transformMatchToMatchInfo = (match, teamSlug) => {
     league: match.match_info?.league || match.league || null,
     venue: match.match_info?.venue || match.venue || null,
     score: match.score,
+    report_available: match.report_available === true,
     is_live: ["live", "1H", "2H", "HT"].includes(match.match_status?.state),
     // Include full match data for advanced use cases
     _fullMatch: match,

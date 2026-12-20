@@ -123,6 +123,9 @@ const teamSchema = new mongoose.Schema(
     last_played_at: Date,
     next_game_at: Date,
 
+    report_generation_enabled: { type: Boolean, default: false },
+    report_generation_started_at: { type: Date, default: null },
+
     // New reference-based approach - references by match_id field
     last_match: { type: Number, index: true },
     next_match: { type: Number, index: true },

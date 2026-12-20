@@ -64,8 +64,18 @@ can manually generate private V2, V3 or V4 drafts from Report Testing, then
 explicitly promote a draft to the report visible in that environment. Drafts
 require configured AI credentials and incur provider charges. Setting
 `REPORT_GENERATION_ENABLED=false` disables even manual drafts in any environment.
-Report eligibility follows the public coverage policy below, not a club's
-country field. Welsh clubs playing in supported English leagues are included.
+Report eligibility requires the public coverage policy below and the team-level
+**Match reports** switch in Admin > Team Management. This switch defaults off
+for every team, including newly discovered teams. Enable Southampton explicitly
+after deployment. Competition report switches and global restrictions still
+apply. The team switch also applies to manual drafts and regeneration.
+Enabling a team schedules automatic reports only for fixtures kicking off after
+the switch was enabled; re-enabling resets that cutoff. An administrator may
+explicitly regenerate an older fixture while the team is enabled. Disabling a
+team does not remove existing reports, links or sitemap entries. A request
+already in progress may still complete and incur charges.
+Report eligibility is based on coverage, not a club's country field; Welsh
+clubs playing in supported English leagues can be eligible.
 Stored reports outside public coverage remain available to administrators but
 are not publicly listed or served.
 
@@ -104,7 +114,7 @@ single-report regeneration remains subject to club and competition eligibility.
 Automatic generation skips matches without a confirmed, consistent full-time
 result before starting a generation trace or AI request. Failed paid V4 attempts
 have a six-hour automatic retry cooldown; explicit single-report regeneration
-can bypass this cooldown, but not the staging or English-team restrictions.
+can bypass this cooldown, but not the staging, team or competition restrictions.
 
 Run 1 uses OpenAI `gpt-6-luna` unless `INTERPRETATION_MODEL` overrides it.
 The V4 final reporter defaults to Claude (`CLAUDE_REPORT_MODEL`, default

@@ -54,6 +54,13 @@ export async function getAllTeams() {
   return adminReq('/api/admin/teams/teams');
 }
 
+export async function updateTeamReportGeneration(teamId, enabled) {
+  return adminReq(`/api/admin/teams/teams/${teamId}/report-generation`, {
+    method: 'PUT',
+    body: JSON.stringify({ enabled })
+  });
+}
+
 export async function updateTeamTwitter(teamId, twitterData) {
   return adminReq(`/api/admin/teams/teams/${teamId}/twitter`, {
     method: 'PUT',

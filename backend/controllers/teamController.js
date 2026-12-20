@@ -2,6 +2,7 @@
 const Team = require('../models/Team');
 const coverage = require('../utils/publicCoverage');
 const Match = require('../models/Match');
+const { publicReportAvailability, hasPublicReport } = require('../utils/publicReports');
 const { getDynamicTeamMatchInfo, getTeamMatchesFromDb, getTeamWithMatchReferences, createLastMatchSnapshot, createNextMatchSnapshot } = require('../utils/teamMatchUtils');
 const sportmonks = require('../utils/sportmonks');
 const { getStatisticTypeName } = require('../utils/statisticTypes');
@@ -326,6 +327,7 @@ exports.getTeamFixtures = async (req, res) => {
       .limit(3)
       .lean();
 
+    const publicReports = await publicReportAvailability(recent);
     const fixtures = [...recent, ...upcoming];
     const teamIds = fixtures.flatMap((fixture) => [
       fixture.teams?.home?.team_id,
@@ -340,6 +342,11 @@ exports.getTeamFixtures = async (req, res) => {
     );
     const withBadges = (fixture) => coverage.markMatch({
       ...fixture,
+      report_available: ['home', 'away'].some(side =>
+        ((team.id != null && String(fixture.teams?.[side]?.team_id) === String(team.id))
+          || fixture.teams?.[side]?.team_slug === teamSlug)
+        && hasPublicReport(publicReports, fixture, side, teamSlug)
+      ),
       teams: {
         ...fixture.teams,
         home: {
