@@ -122,7 +122,7 @@ draft generation remains explicit. No migration or historical regeneration
 is performed by this change.
 
 Reporter posts are no longer collected for matches or supplied to report
-generation. The separate TwitterAPI.io hashtag feed and X report publishing
+generation. The separate X hashtag feed and X report publishing
 remain independent. Previously collected posts and embedded copies remain
 subject to the existing retention policy; old article text is not rewritten.
 X report publishing defaults to Southampton (Sportmonks team ID 65) only.
@@ -149,7 +149,10 @@ preserved. Cleanup runs even when `ENABLE_CRON` is disabled, retries logged
 failures on the next sweep, and clears existing expired data after deployment.
 Deletion is asynchronous (normally within a minute while the service is running);
 this policy applies to the live database, not historical database backups.
-The tweet provider is unchanged.
+For the hashtag feed, set `BLIPBIRD_API_KEY` on the backend and restart to opt
+into paid X reads. Search is billed per result returned, before local filtering.
+Unset it to restore the legacy `TWITTERAPI_KEY` configuration. TwitterAPI.io
+has shut down, so that configuration can no longer refresh the feed.
 
 ### On-demand staging team refresh
 

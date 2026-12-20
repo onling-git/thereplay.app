@@ -969,7 +969,7 @@ function startCrons() {
         
         const Team = require('../models/Team');
         const Tweet = require('../models/Tweet');
-        const twitterService = require('../utils/twitterService');
+        const twitterService = require('../utils/twitterService').forFeed();
         
         // Get teams with hashtag feed enabled
         const teamsWithFeed = await Team.find({
@@ -1025,6 +1025,7 @@ function startCrons() {
                 
                 // Create tweet document with team_feed context
                 const tweetDoc = new Tweet({
+                  api_source: twitterService.source,
                   tweet_id: tweetData.id,
                   text: tweetData.text,
                   url: tweetData.url || `https://twitter.com/i/web/status/${tweetData.id}`,

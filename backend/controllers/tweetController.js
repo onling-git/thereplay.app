@@ -2,7 +2,7 @@
 const Tweet = require('../models/Tweet');
 const Team = require('../models/Team');
 const Match = require('../models/Match');
-const twitterService = require('../utils/twitterService');
+const twitterService = require('../utils/twitterService').forFeed();
 
 /**
  * Get tweets for a specific team
@@ -570,7 +570,7 @@ async function transformAndSaveTweet(tweetData, team = null, match = null) {
       },
       
       status: 'raw',
-      api_source: 'twitterapi.io',
+      api_source: twitterService.source,
       api_response_meta: {
         collected_at: new Date(),
         original_response: tweetData
