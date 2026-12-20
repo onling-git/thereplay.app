@@ -94,7 +94,7 @@ app.use((req, res, next) => {
 // --- other middleware ---
 app.use(express.json());
 app.use(helmet());
-app.use(morgan('tiny'));
+app.use(morgan('tiny', { skip: req => req.path === '/api/x-oauth/callback' }));
 
 // Session middleware for anonymous user preferences
 app.use(session({
@@ -195,6 +195,7 @@ mount('/api/reports',       './routes/reportRssRoutes'); // Match reports RSS fe
 mount('/api/sync',          './routes/syncRoutes');
 mount('/api/sync',          './routes/syncOrchestratorRoutes');
 mount('/api/admin',         './routes/adminRoutes');
+mount('/api/x-oauth',       './routes/xOAuthRoutes');
 mount('/api/admin/diagnostics', './routes/xFixtureDiagnostic');
 mount('/api/admin/teams',   './routes/adminTeamRoutes'); // Team admin endpoints
 mount('/api/admin/team-hub', './routes/adminTeamHubRoutes'); // Team Hub moderation

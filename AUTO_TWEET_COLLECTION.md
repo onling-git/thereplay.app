@@ -31,12 +31,46 @@ even if publishing fails.
 `dry-run` records the generated text without calling X; it does not switch
 to a real post when the mode changes. Live publishing on staging requires
 `X_REPORT_ALLOW_STAGING_LIVE=true` and an explicitly configured non-production
-site URL. Use a separate staging database and test account, and do not point
-staging at production data or use production account credentials. For live
-mode configure the app's OAuth 1.0a read/write keys
-and user access tokens: `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, and
-`X_ACCESS_TOKEN_SECRET`. The optional `X_REPORT_SITE_URL` must be an HTTPS
-origin and defaults to `https://thereplay.app`.
+site URL. Use a separate staging database and preferably a separate test account
+and app. Staging may connect the production X account with explicit operator
+approval, but its tokens can post to the real account and must be treated as
+production-sensitive credentials. Keep publication off until a live test is
+explicitly approved. Never point staging at the production database. The optional
+`X_REPORT_SITE_URL` must be an HTTPS origin and defaults to
+`https://thereplay.app`.
+
+### OAuth 2.0 connection
+
+Create a confidential X app with read and write permission. Register the exact
+backend callback URL ending in `/api/x-oauth/callback`; staging and production
+must use their respective backend origins. Set `X_OAUTH_CLIENT_ID`,
+`X_OAUTH_CLIENT_SECRET`, `X_OAUTH_REDIRECT_URI`, `X_OAUTH_EXPECTED_USERNAME`
+(without `@`), and `X_OAUTH_ENCRYPTION_KEY` in the relevant Railway service.
+The encryption key must be 32 random bytes, base64 encoded; generate it
+privately with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+Use separate encryption keys for staging and production; separate X app
+credentials and a test account are preferred. If one app is used for both
+environments, register each callback separately and protect its shared client
+secret in both environments. Keep each encryption key secret and stable:
+changing or losing it requires reconnecting that environment's X account.
+
+With publishing still off, a super admin can open **X Connection** in the admin
+panel and authorize the app. The callback validates an expiring one-use PKCE
+state, exchanges the code, and checks `/2/users/me` against the configured
+username before saving encrypted tokens. The user lookup can incur an X API
+charge. The connection requests `tweet.read`, `tweet.write`, `users.read` and
+`offline.access`; no DM scope is requested. The application stores access and
+refresh tokens encrypted in MongoDB, and keeps the encryption key in Railway.
+Do not enable `simple-oauth2` client or request-options debug logging: those
+logs can expose credentials. Callback query strings must also be excluded from
+proxy and access logs.
+
+Access tokens are refreshed when needed. A database claim prevents concurrent
+refreshes. If refresh fails or its outcome is ambiguous, the claim remains and
+the account must be reconnected; this avoids reusing a possibly rotated refresh
+token. The admin connection status flags this condition. Reconnecting does not
+requeue failed reports. Review X and the report publication state before any
+manual retry, especially for `uncertain` posts.
 
 ## Cost and testing
 

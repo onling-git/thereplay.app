@@ -42,6 +42,14 @@ async function adminReq(path, opts = {}) {
 }
 
 // Team Management
+export async function getXConnectionStatus() {
+  return adminReq('/api/x-oauth/status');
+}
+
+export async function authorizeXConnection() {
+  return adminReq('/api/x-oauth/authorize', { method: 'POST' });
+}
+
 export async function getAllTeams() {
   return adminReq('/api/admin/teams/teams');
 }

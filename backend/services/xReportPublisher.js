@@ -1,26 +1,11 @@
 const axios = require('axios');
-const crypto = require('crypto');
 const Report = require('../models/Report');
 const Match = require('../models/Match');
 const Team = require('../models/Team');
 const coveragePolicy = require('./coveragePolicy');
+const xOAuth = require('./xOAuth');
 
 const CREATE_URL = 'https://api.x.com/2/tweets';
-const encode = value => encodeURIComponent(value).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-
-function authorization(credentials, nonce = crypto.randomBytes(16).toString('hex'), timestamp = Math.floor(Date.now() / 1000)) {
-  const { consumerKey, consumerSecret, accessToken, accessSecret } = credentials;
-  if (!consumerKey || !consumerSecret || !accessToken || !accessSecret) throw new Error('X posting credentials are incomplete');
-  const params = {
-    oauth_consumer_key: consumerKey, oauth_nonce: nonce, oauth_signature_method: 'HMAC-SHA1',
-    oauth_timestamp: String(timestamp), oauth_token: accessToken, oauth_version: '1.0'
-  };
-  const normalized = Object.entries(params).sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${encode(key)}=${encode(value)}`).join('&');
-  const base = `POST&${encode(CREATE_URL)}&${encode(normalized)}`;
-  params.oauth_signature = crypto.createHmac('sha1', `${encode(consumerSecret)}&${encode(accessSecret)}`).update(base).digest('base64');
-  return `OAuth ${Object.entries(params).map(([key, value]) => `${encode(key)}="${encode(value)}"`).join(', ')}`;
-}
 
 function composePost(report, team, siteUrl) {
   const hashtag = team?.twitter?.hashtag?.trim();
@@ -100,13 +85,10 @@ async function publishReport(reportId) {
       });
       return;
     }
-    const header = authorization({
-      consumerKey: process.env.X_API_KEY, consumerSecret: process.env.X_API_SECRET,
-      accessToken: process.env.X_ACCESS_TOKEN, accessSecret: process.env.X_ACCESS_TOKEN_SECRET
-    });
+    const token = await xOAuth.getAccessToken();
     let response;
     try {
-      response = await axios.post(CREATE_URL, { text }, { headers: { Authorization: header }, timeout: 10000 });
+      response = await axios.post(CREATE_URL, { text }, { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 });
       posted = true;
     } catch (error) {
       if (error.response?.status === 429 && report.x_publication?.attempts < 3) {
@@ -158,4 +140,4 @@ async function processPendingReports() {
   for (const report of reports) await publishReport(report._id);
 }
 
-module.exports = { authorization, composePost, publishMode, allowedTeamIds, publishReport, processPendingReports };
+module.exports = { composePost, publishMode, allowedTeamIds, publishReport, processPendingReports };

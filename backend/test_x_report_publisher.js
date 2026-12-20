@@ -5,6 +5,7 @@ const Report = require('./models/Report');
 const Match = require('./models/Match');
 const Team = require('./models/Team');
 const coverage = require('./services/coveragePolicy');
+const xOAuth = require('./services/xOAuth');
 const publisher = require('./services/xReportPublisher');
 const keys = ['X_REPORT_PUBLISH_MODE', 'X_REPORT_ALLOWED_TEAM_IDS', 'X_REPORT_ALLOW_STAGING_LIVE', 'X_REPORT_SITE_URL', 'NODE_ENV', 'RAILWAY_ENVIRONMENT_NAME', 'X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET'];
 const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
@@ -21,7 +22,7 @@ function setup(mode) {
   process.env.X_REPORT_PUBLISH_MODE = mode;
   process.env.NODE_ENV = 'production';
   delete process.env.RAILWAY_ENVIRONMENT_NAME;
-  Object.assign(process.env, { X_API_KEY: 'key', X_API_SECRET: 'secret', X_ACCESS_TOKEN: 'token', X_ACCESS_TOKEN_SECRET: 'token-secret' });
+  mock.method(xOAuth, 'getAccessToken', async () => 'test-user-token');
   const report = { _id: 'report-id', match_id: 123, team_id: 1, team_slug: 'home', headline: 'A match report', x_publication: { attempts: 1 } };
   mock.method(coverage, 'publicMatchFilter', async () => ({}));
   mock.method(Report, 'findOneAndUpdate', () => ({ lean: async () => report }));
@@ -77,7 +78,7 @@ test('dry run records text without contacting X', async () => {
 test('successful publication stores the X post ID', async () => {
   const update = setup('live');
   mock.method(axios, 'post', async (_url, body, config) => {
-    assert.match(config.headers.Authorization, /^OAuth /);
+    assert.equal(config.headers.Authorization, 'Bearer test-user-token');
     assert.match(body.text, /#HOME/);
     return { data: { data: { id: 'post-id' } } };
   });
