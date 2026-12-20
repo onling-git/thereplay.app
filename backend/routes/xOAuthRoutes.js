@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { protect, restrictTo } = require('../middleware/auth');
 const oauth = require('../services/xOAuth');
+const stagingTest = require('../services/xStagingTestPost');
 
 const router = express.Router();
 const limit = rateLimit({ windowMs: 60_000, max: 10 });
@@ -39,6 +40,26 @@ router.post('/authorize', protect, restrictTo('super_admin'), limit, async (_req
   } catch (error) {
     logFailure('Could not start authorization', error);
     res.status(500).json({ error: 'Could not start X authorization; check server configuration' });
+  }
+});
+
+router.get('/staging-test/:matchId', protect, restrictTo('super_admin'), limit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await stagingTest.preview(req.params.matchId));
+  } catch (error) {
+    logFailure('Could not preview staging test', error);
+    res.status(error.status || 500).json({ error: 'Could not preview staging test; check server logs' });
+  }
+});
+
+router.post('/staging-test/:matchId', protect, restrictTo('super_admin'), limit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await stagingTest.post(req.params.matchId, req.body?.confirmation));
+  } catch (error) {
+    logFailure('Staging test failed', error);
+    res.status(error.status || 500).json({ error: 'Staging test was not confirmed successful; check X and server logs before retrying' });
   }
 });
 

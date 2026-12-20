@@ -72,6 +72,17 @@ token. The admin connection status flags this condition. Reconnecting does not
 requeue failed reports. Review X and the report publication state before any
 manual retry, especially for `uncertain` posts.
 
+For a supervised one-off staging test, set `X_STAGING_TEST_POST_ENABLED=true`
+and `X_STAGING_TEST_SITE_URL` to the exact HTTPS Cloudflare preview origin
+ending in `.thereplay-app.pages.dev`. This independent switch requires staging,
+and report publication mode must remain `off` or `dry-run`. A super admin can
+GET `/api/x-oauth/staging-test/:matchId` for a labelled preview, then POST to
+that endpoint with `{"confirmation":"POST TEST"}` only after explicitly
+approving the public post. Only linked, covered Southampton reports are accepted.
+Each match has a durable one-attempt claim; a timeout or interrupted request
+must be reconciled on X before any further action. Disable the switch after
+the test. This action publishes a real post and may incur X charges.
+
 ## Cost and testing
 
 Set a spending limit in the X developer console before enabling paid use.
