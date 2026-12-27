@@ -1,6 +1,7 @@
 const Report = require('../models/Report');
 const Match = require('../models/Match');
 const { publicReportStages } = require('./publicReports');
+const { getMatchUrl } = require('./matchUrl');
 
 /**
  * Generate RSS feed for match reports
@@ -97,7 +98,7 @@ function generateRssItem(report, baseUrl) {
                 `${report.team_focus} Match Report: ${homeTeam} vs ${awayTeam} (${score})`;
   
   const description = buildItemDescription(report, match);
-  const link = `${baseUrl}/${report.team_slug}/match/${report.match_id}/report`;
+  const link = `${baseUrl}${getMatchUrl(report.match_id, report.team_slug, 'report')}`;
   const guid = `report-${report._id}`;
   const pubDate = new Date(report.createdAt).toUTCString();
   const matchDate = new Date(match.date).toLocaleDateString();

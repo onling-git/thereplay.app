@@ -33,9 +33,9 @@ const nodeOf = (graph, type) => graph['@graph'].find((node) => node['@type'] ===
 
 test('the match page owns a production canonical event and stable venue identity', () => {
   const graph = buildLiveMatchGraph(fixture);
-  assert.equal(matchPageUrl(fixture), 'https://thereplay.app/southampton/match/19729063');
+  assert.equal(matchPageUrl(fixture), 'https://thereplay.app/southampton/match/19729063/live');
   const event = nodeOf(graph, 'SportsEvent');
-  assert.equal(event['@id'], 'https://thereplay.app/southampton/match/19729063#event');
+  assert.equal(event['@id'], 'https://thereplay.app/southampton/match/19729063/live#event');
   assert.equal(nodeOf(graph, 'WebPage').about['@id'], event['@id']);
   assert.equal(event.startDate, '2026-10-17T19:00:00.000Z');
   assert.equal(event.eventStatus, 'https://schema.org/EventScheduled');
@@ -56,7 +56,7 @@ test('phase changes keep the canonical ID and never output invalid status enumer
   ]) {
     const graph = buildLiveMatchGraph({ ...fixture, match_status: { developer_name: state } });
     const event = nodeOf(graph, 'SportsEvent');
-    assert.equal(event['@id'], 'https://thereplay.app/southampton/match/19729063#event');
+    assert.equal(event['@id'], 'https://thereplay.app/southampton/match/19729063/live#event');
     assert.equal(event.eventStatus, expected && `https://schema.org/${expected}`);
   }
   assert.equal(isFinalMatch({ ...fixture, match_status: { developer_name: 'PENALTIES' } }), false);
@@ -178,7 +178,10 @@ test('both report perspectives fetch the same canonical server schema', async (t
   const Team = require('./models/Team');
   const { getMatchSchema } = require('./controllers/matchController');
   const graph = buildLiveMatchGraph(fixture);
-  const frozen = { ...fixture, structured_data: graph, structured_data_frozen_at: new Date() };
+  const frozen = { ...fixture, teams: {
+    home: { ...fixture.teams.home, team_id: 1 },
+    away: { ...fixture.teams.away, team_id: 2 },
+  }, structured_data: graph, structured_data_frozen_at: new Date() };
   t.mock.method(Team, 'findOne', ({ slug }) => ({
     lean: async () => ({ name: slug === 'southampton' ? 'Southampton' : 'Portsmouth' }),
   }));
@@ -190,9 +193,13 @@ test('both report perspectives fetch the same canonical server schema', async (t
       json: (body) => responses.push(body),
       status: () => { throw new Error('Unexpected controller failure'); },
     };
-    await getMatchSchema({ params: { teamName, matchId: '19729063' } }, res);
+    await getMatchSchema({
+      params: { teamName, matchId: '19729063' },
+      coverage: { teamIds: [1, 2], reportCompetitionIds: [] },
+    }, res);
   }
   assert.equal(responses[0].matchUrl, responses[1].matchUrl);
+  assert.equal(responses[0].matchUrl, 'https://thereplay.app/southampton/match/19729063/live');
   assert.deepEqual(responses[0].graph, responses[1].graph);
   assert.ok(responses[0].schema.includes('application/ld+json'));
 });
