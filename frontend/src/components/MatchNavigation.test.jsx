@@ -11,6 +11,10 @@ jest.mock('react-router-dom', () => {
   return require('react-router');
 });
 jest.mock('../hooks/useSSE', () => () => ({ data: null, status: 'open' }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+jest.mock('../api/creator', () => ({
+  getCreatorComments: async () => ({ comments: [] }),
+}));
 jest.mock('../api', () => ({
   sseMatchUrl: () => '/stream',
   getMatch: async () => ({
