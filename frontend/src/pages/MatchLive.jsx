@@ -6,6 +6,8 @@ import { sseMatchUrl, getMatch, getTeamSnapshot, getMatchSchema, getLeagueStandi
 import { AdSenseAd, PremiumBanner } from "../components/AdSense";
 import Breadcrumbs from "../components/Breadcrumbs/Breadcrumbs";
 import LiveMatchStructuredData from "../components/LiveMatchStructuredData";
+import MatchLiveStats from "../components/MatchLiveStats/MatchLiveStats";
+import MatchLiveStandings from "../components/MatchLiveStandings/MatchLiveStandings";
 import { isDismissalEvent, prepareLiveComments } from "../utils/liveCommentary";
 import { getPlayerLineupEvents, getPlayerLineupEventDetails } from "../utils/lineupEvents";
 import { useAuth } from "../contexts/AuthContext";
@@ -30,12 +32,13 @@ export default function MatchLive() {
   // eslint-disable-next-line no-unused-vars
   const [follow, setFollow] = useState(true);
   const [teamData, setTeamData] = useState({ home: null, away: null });
-  const [activeTab, setActiveTab] = useState("commentary");
   const [activeLineupTeam, setActiveLineupTeam] = useState("home");
   const [standings, setStandings] = useState(null);
   const [loadingStandings, setLoadingStandings] = useState(false);
   const [matchSchema, setMatchSchema] = useState(null);
   const [matchSchemaError, setMatchSchemaError] = useState(false);
+  const [collapsedCards, setCollapsedCards] = useState({});
+  const [showFullSquad, setShowFullSquad] = useState(false);
   const { user } = useAuth();
   const [creatorComments, setCreatorComments] = useState([]);
   const [creatorEnabled, setCreatorEnabled] = useState(false);
@@ -49,6 +52,25 @@ export default function MatchLive() {
   const [editingComment, setEditingComment] = useState(null);
   const [editText, setEditText] = useState("");
   const [editStatusError, setEditStatusError] = useState("");
+
+  useEffect(() => {
+    setCollapsedCards({});
+    setShowFullSquad(false);
+  }, [matchId]);
+  const toggleCard = (card) => setCollapsedCards((current) => ({ ...current, [card]: !current[card] }));
+  const cardHeading = (id, title) => (
+    <h2 id={`match-${id}-heading`}>
+      {title}
+      <button type="button" className="match-live-collapse" aria-label={`${collapsedCards[id] ? "Expand" : "Collapse"} ${title}`}
+        aria-expanded={!collapsedCards[id]} aria-controls={`match-${id}-body`} onClick={() => toggleCard(id)} />
+    </h2>
+  );
+
+  useEffect(() => {
+    const awaySlug = matchSnapshot?.teams?.away?.team_slug;
+    const homeSlug = matchSnapshot?.teams?.home?.team_slug;
+    setActiveLineupTeam(awaySlug && awaySlug === teamSlug && homeSlug !== teamSlug ? "away" : "home");
+  }, [matchId, teamSlug, matchSnapshot?.teams?.home?.team_slug, matchSnapshot?.teams?.away?.team_slug]);
 
   useEffect(() => {
     setCreatorText("");
@@ -763,44 +785,9 @@ export default function MatchLive() {
         className="adsense-inline adsense-medium-rectangle"
       />
 
-      {/* Tab Navigation */}
-      <div className="tab-navigation">
-        <div
-          className={`tab-button ${activeTab === "commentary" ? "active" : ""} tabs-left`}
-          onClick={() => setActiveTab("commentary")}
-        >
-          Commentary
-        </div>
-        <div
-          className={`tab-button ${activeTab === "keyevents" ? "active" : ""}`}
-          onClick={() => setActiveTab("keyevents")}
-        >
-          Key Events
-        </div>
-        <div
-          className={`tab-button ${activeTab === "lineups" ? "active" : ""}`}
-          onClick={() => setActiveTab("lineups")}
-        >
-          Lineups
-        </div>
-        <div
-          className={`tab-button ${activeTab === "stats" ? "active" : ""}`}
-          onClick={() => setActiveTab("stats")}
-        >
-          Stats
-        </div>
-        <div
-          className={`tab-button ${activeTab === "table" ? "active" : ""} tabs-right`}
-          onClick={() => setActiveTab("table")}
-        >
-          Table
-        </div>
-      </div>
-
-      {/* Tab Content */}
-      <div className="tab-content">
-        {activeTab === "commentary" && (
-          <div className="tab-panel commentary-panel">
+      <div className="match-live-grid">
+          <section className="match-live-section commentary-panel" aria-labelledby="match-commentary-heading">
+            <h2 id="match-commentary-heading">Commentary</h2>
             {creatorEnabled && user?.role === "super_admin" && (
               <>
                 <form className="creator-comment-form" onSubmit={saveCreatorComment}>
@@ -827,6 +814,7 @@ export default function MatchLive() {
             {creatorError && <p role="alert">{creatorError}</p>}
             {creatorRefreshError && <p role="alert">{creatorRefreshError}</p>}
             {editStatusError && <p role="alert">{editStatusError}</p>}
+            <div className="match-live-scroll commentary-scroll" role="region" aria-label="Match commentary updates" tabIndex={0}>
             <ul className="comments-list">
               {(() => {
                 const usedEventIds = new Set(); // Track used events to prevent duplicates
@@ -1241,12 +1229,13 @@ export default function MatchLive() {
                 });
               })()}
             </ul>
-          </div>
-        )}
+            </div>
+          </section>
 
-        {activeTab === "keyevents" && (
-          <div className="tab-panel keyevents-panel">
-            <div className="key-events-list">
+          <section className={`match-live-section keyevents-panel${collapsedCards.events ? " is-collapsed" : ""}`} aria-labelledby="match-events-heading">
+            {cardHeading("events", "Key Events")}
+            <div className="match-live-card-body" id="match-events-body">
+            <div className="key-events-list match-live-scroll" role="region" aria-label="Key event updates" tabIndex={0}>
               <div className="key-events-list-team-names">
                 <span>{matchSnapshot.teams?.home?.team_name}</span>
                 <span>{matchSnapshot.teams?.away?.team_name}</span>
@@ -1402,21 +1391,24 @@ export default function MatchLive() {
                 });
               })()}
             </div>
-          </div>
-        )}
+            </div>
+          </section>
 
-        {activeTab === "lineups" && (
-          <div className="tab-panel lineups-panel">
+          <section className={`match-live-section lineups-panel${collapsedCards.lineups ? " is-collapsed" : ""}`} aria-labelledby="match-lineups-heading">
+            {cardHeading("lineups", "Lineups")}
+            <div className="match-live-card-body" id="match-lineups-body">
             {/* Team Selection Toggle */}
             <div className="lineup-team-toggle">
               <button
                 className={`team-toggle-button ${activeLineupTeam === "home" ? "active" : ""}`}
+                aria-pressed={activeLineupTeam === "home"}
                 onClick={() => setActiveLineupTeam("home")}
               >
                 {matchSnapshot?.teams?.home?.team_name || "Home"}
               </button>
               <button
                 className={`team-toggle-button ${activeLineupTeam === "away" ? "active" : ""}`}
+                aria-pressed={activeLineupTeam === "away"}
                 onClick={() => setActiveLineupTeam("away")}
               >
                 {matchSnapshot?.teams?.away?.team_name || "Away"}
@@ -1971,20 +1963,29 @@ export default function MatchLive() {
                         <div className="lineup-squad">
                           <section className="squad-area" aria-label="Starting XI">
                             <h5>Starting XI</h5>
-                            <ul className="squad-players">
-                              {startingEleven.map((player) => renderSquadPlayer(player, "squad"))}
+                            <ul className="squad-players" id="match-starting-xi">
+                              {(showFullSquad ? startingEleven : startingEleven.slice(0, 2)).map((player) => renderSquadPlayer(player, "squad"))}
                             </ul>
                           </section>
                           <section className="bench-area" aria-label="Bench">
                             <h5>Bench</h5>
                             {benchPlayers.length > 0 ? (
-                              <ul className="bench-players">
-                                {benchPlayers.map((player) => renderSquadPlayer(player, "bench"))}
+                              <ul className="bench-players" id="match-bench">
+                                {(showFullSquad ? benchPlayers : benchPlayers.slice(0, 2)).map((player) => renderSquadPlayer(player, "bench"))}
                               </ul>
                             ) : (
                               <p className="bench-empty">No bench players available</p>
                             )}
                           </section>
+                          {(startingEleven.length > 2 || benchPlayers.length > 2) && (
+                            <div className="lineup-show-more">
+                              <button type="button" className="match-live-view-all"
+                                aria-expanded={showFullSquad} aria-controls={benchPlayers.length ? "match-starting-xi match-bench" : "match-starting-xi"}
+                                onClick={() => setShowFullSquad((current) => !current)}>
+                                {showFullSquad ? "Show fewer players" : "Show all players"}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1993,272 +1994,22 @@ export default function MatchLive() {
                 }
               })()}
             </div>
-          </div>
-        )}
-
-        {activeTab === "stats" && (
-          <div className="tab-panel stats-panel">
-            <div className="stats-content">
-              {(() => {
-                // Check if match is inplay or finished to show statistics
-                const matchStatus =
-                  matchSnapshot?.match_status?.short_name ||
-                  matchSnapshot?.match_status?.state ||
-                  "";
-                const isInplayOrFinished = [
-                  "1H",
-                  "2H",
-                  "HT",
-                  "ET",
-                  "BT",
-                  "P",
-                  "SUSP",
-                  "FT",
-                  "FINISHED",
-                  "ENDED",
-                ].includes(matchStatus.toUpperCase());
-
-                if (!isInplayOrFinished) {
-                  return (
-                    <div className="stats-unavailable">
-                      <p>
-                        Match statistics will be available during and after the
-                        match
-                      </p>
-                    </div>
-                  );
-                }
-
-                const statistics = matchSnapshot?.statistics;
-                if (
-                  !statistics ||
-                  (!statistics.home?.length && !statistics.away?.length)
-                ) {
-                  return (
-                    <div className="stats-unavailable">
-                      <p>Statistics not yet available for this match</p>
-                      <p>
-                        <small>Match ID: {matchSnapshot?.match_id}</small>
-                      </p>
-                    </div>
-                  );
-                }
-
-
-                // Get team names for display
-                const homeTeamName =
-                  matchSnapshot?.teams?.home?.team_name || "Home";
-                const awayTeamName =
-                  matchSnapshot?.teams?.away?.team_name || "Away";
-
-                // Group statistics by type for better display
-                const groupStatsByType = (stats) => {
-                  const grouped = {};
-                  stats.forEach((stat) => {
-                    const type = stat.type || "Unknown";
-                    if (!grouped[type]) grouped[type] = [];
-                    grouped[type].push(stat);
-                  });
-                  return grouped;
-                };
-
-                const homeStats = groupStatsByType(statistics.home || []);
-                const awayStats = groupStatsByType(statistics.away || []);
-
-                // Get all unique stat types (excluding Assists) and sort with Possession first
-                const allStatTypes = [
-                  ...new Set([
-                    ...Object.keys(homeStats),
-                    ...Object.keys(awayStats),
-                  ]),
-                ]
-                  .filter((statType) => statType !== "Assists")
-                  .sort((a, b) => {
-                    // Always put Possession first (case-insensitive check)
-                    const aLower = a.toLowerCase();
-                    const bLower = b.toLowerCase();
-                    if (aLower.includes("possession")) return -1;
-                    if (bLower.includes("possession")) return 1;
-                    // Sort others alphabetically
-                    return a.localeCompare(b);
-                  });
-
-                // Debug: Log all stat types
-
-                return (
-                  <div className="match-statistics">
-                    <div className="stats-header">
-                      <span className="team-name home">{homeTeamName}</span>
-
-                      <span className="team-name away">{awayTeamName}</span>
-                    </div>
-
-                    <div className="stats-grid">
-                      {allStatTypes.map((statType) => {
-                        const homeStatValues = homeStats[statType] || [];
-                        const awayStatValues = awayStats[statType] || [];
-
-                        // Get the first value for each team (most stats have single values)
-                        const homeValue =
-                          homeStatValues.length > 0
-                            ? homeStatValues[0].value
-                            : 0;
-                        const awayValue =
-                          awayStatValues.length > 0
-                            ? awayStatValues[0].value
-                            : 0;
-
-                        // Special rendering for Possession with visual bars
-                        if (statType.toLowerCase().includes("possession")) {
-                          const total = homeValue + awayValue;
-                          const homePercent = total > 0 ? (homeValue / total) * 100 : 50;
-                          const awayPercent = total > 0 ? (awayValue / total) * 100 : 50;
-
-                          return (
-                            <div key={statType} className="stat-row possession-row">
-                              <div className="possession-stat">
-                                <div className="possession-header">
-                                  <span className="possession-value home">{homeValue}%</span>
-                                  <span className="stat-name">{statType}</span>
-                                  <span className="possession-value away">{awayValue}%</span>
-                                </div>
-                                <div className="possession-bars">
-                                  <div
-                                    className="possession-bar home"
-                                    style={{ width: `${homePercent}%` }}
-                                    title={`${homeTeamName}: ${homeValue}%`}
-                                  />
-                                  <div
-                                    className="possession-bar away"
-                                    style={{ width: `${awayPercent}%` }}
-                                    title={`${awayTeamName}: ${awayValue}%`}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div key={statType} className="stat-row">
-                            <div
-                              className="stat-value home"
-                              title={`${homeTeamName}: ${homeValue}`}
-                            >
-                              {homeValue || 0}
-                            </div>
-                            <div className="stat-name">
-                              {statType.replace(/([A-Z])/g, " $1").trim()}
-                            </div>
-                            <div
-                              className="stat-value away"
-                              title={`${awayTeamName}: ${awayValue}`}
-                            >
-                              {awayValue || 0}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
-          </div>
-        )}
+          </section>
 
-        {activeTab === "table" && (
-          <div className="tab-panel table-panel">
-            <div className="table-content">
-              {loadingStandings ? (
-                <div className="standings-loading">
-                  <p>Loading standings...</p>
-                </div>
-              ) : standings && standings.length > 0 ? (
-                <div className="standings-section">
-                  {standings.map((standing) => {
-                    const homeTeamId = matchSnapshot?.teams?.home?.team_id;
-                    const awayTeamId = matchSnapshot?.teams?.away?.team_id;
-
-                    return (
-                      <div key={standing._id} className="standings-table-container">
-                        <h3>{standing.league_name}</h3>
-                        {standing.season_name && (
-                          <p className="season-name">{standing.season_name}</p>
-                        )}
-                        <table className="standings-table">
-                          <thead>
-                            <tr>
-                              <th>Pos</th>
-                              <th>Team</th>
-                              <th>P</th>
-                              <th>W</th>
-                              <th>D</th>
-                              <th>L</th>
-                              <th>GF</th>
-                              <th>GA</th>
-                              <th>GD</th>
-                              <th>Pts</th>
-                              <th>Form</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {standing.table && standing.table.map((entry) => {
-                              const isHomeTeam = homeTeamId && String(entry.participant_id) === String(homeTeamId);
-                              const isAwayTeam = awayTeamId && String(entry.participant_id) === String(awayTeamId);
-                              const rowClass = isHomeTeam ? 'home-team-row' : isAwayTeam ? 'away-team-row' : '';
-
-                              return (
-                                <tr
-                                  key={entry.participant_id}
-                                  className={rowClass}
-                                >
-                                  <td>{entry.position}</td>
-                                  <td className="team-name-cell">
-                                    {entry.team_image && (
-                                      <img
-                                        src={entry.team_image}
-                                        alt={entry.team_name}
-                                        className="team-logo-small"
-                                      />
-                                    )}
-                                    <span>{entry.team_name || `Team #${entry.participant_id}`}</span>
-                                  </td>
-                                  <td>{entry.played}</td>
-                                  <td>{entry.won}</td>
-                                  <td>{entry.drawn}</td>
-                                  <td>{entry.lost}</td>
-                                  <td>{entry.goals_for}</td>
-                                  <td>{entry.goals_against}</td>
-                                  <td>{entry.goal_difference > 0 ? '+' : ''}{entry.goal_difference}</td>
-                                  <td><strong>{entry.points}</strong></td>
-                                  <td className="form-cell">
-                                    {entry.form && entry.form.map((result, idx) => (
-                                      <span
-                                        key={idx}
-                                        className={`form-badge form-${result.toLowerCase()}`}
-                                      >
-                                        {result}
-                                      </span>
-                                    ))}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="standings-unavailable">
-                  <p>League table not available for this match</p>
-                </div>
-              )}
+          <section className={`match-live-section stats-panel${collapsedCards.stats ? " is-collapsed" : ""}`} aria-labelledby="match-stats-heading">
+            {cardHeading("stats", "Stats")}
+            <div className="match-live-card-body" id="match-stats-body">
+              <MatchLiveStats key={matchId} match={matchSnapshot} />
             </div>
-          </div>
-        )}
+          </section>
+
+          <section className={`match-live-section table-panel${collapsedCards.table ? " is-collapsed" : ""}`} aria-labelledby="match-table-heading">
+            {cardHeading("table", "Live Table")}
+            <div className="match-live-card-body" id="match-table-body">
+              <MatchLiveStandings key={matchId} standings={standings} loading={loadingStandings} match={matchSnapshot} teamSlug={teamSlug} />
+            </div>
+          </section>
       </div>
 
       {/* Footer Ad */}

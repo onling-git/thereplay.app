@@ -8,6 +8,144 @@
   min-width: 0;
 }
 
+.match-live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "commentary lineups"
+    "events lineups"
+    "stats stats"
+    "table table";
+  gap: 16px;
+  align-items: start;
+  margin: 20px 0;
+}
+
+.match-live-section {
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.match-live-section > h2 {
+  margin: 0 0 12px;
+  color: var(--text-main);
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.match-live-grid .commentary-panel { grid-area: commentary; }
+.match-live-grid .keyevents-panel { grid-area: events; }
+.match-live-grid .lineups-panel { grid-area: lineups; }
+.match-live-grid .stats-panel { grid-area: stats; }
+.match-live-grid .table-panel { grid-area: table; }
+
+.match-live-scroll {
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+
+.match-live-scroll:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.match-live-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.match-live-scroll::-webkit-scrollbar-thumb {
+  background: #555;
+  border-radius: 3px;
+}
+
+.match-live-collapse {
+  display: none;
+  color: #f2f4f8;
+  background: #1a2029;
+  border: 1px solid #394352;
+  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.match-live-collapse::before { content: "−"; }
+.match-live-collapse[aria-expanded="false"]::before { content: "+"; }
+
+.match-stats-comparison-header,
+.match-stats-summary-values {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.match-stats-comparison-header {
+  color: #c8cfda;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.match-live-grid .match-stats-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.match-stats-summary .team-season-stat-label {
+  color: #aeb7c7;
+}
+
+.match-stats-summary-values {
+  font-size: 1.15rem;
+}
+
+.match-live-view-all {
+  margin-top: 16px;
+  padding: 8px 14px;
+  color: #f2f4f8;
+  background: #1a2029;
+  border: 1px solid #6c7788;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.match-stats-comparison-row {
+  display: grid;
+  grid-template-columns: minmax(45px, 1fr) minmax(0, 2fr) minmax(45px, 1fr);
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid #262e3b;
+  text-align: center;
+}
+
+.match-stats-comparison-row strong:first-child { text-align: left; }
+.match-stats-comparison-row strong:last-child { text-align: right; }
+.match-stats-comparison-row span { color: #c8cfda; overflow-wrap: anywhere; }
+
+.match-live-grid .standings-position-card {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .match-live-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "commentary" "events" "lineups" "stats" "table";
+  }
+
+  .match-live-collapse { display: inline-flex; align-items: center; justify-content: center; }
+  .match-live-section.is-collapsed > .match-live-card-body { display: none; }
+  .match-live-section.is-collapsed > h2 { margin-bottom: 0; }
+}
+
 .match-live-date {
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 500;
@@ -194,9 +332,7 @@
   padding-left: 0;
   padding: 15px 30px;
   margin: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  max-height: 50vh;
+  overflow-wrap: anywhere;
 }
 
 .creator-comment-form {
@@ -356,7 +492,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .key-events-list-team-names {
@@ -456,6 +592,14 @@
 .lineup-squad > section {
   flex: 1 1 140px;
   min-width: 0;
+}
+
+.lineup-squad > .lineup-show-more {
+  flex: 0 0 100%;
+}
+
+.lineup-show-more button {
+  margin-top: 0;
 }
 
 .squad-players,
