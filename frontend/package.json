@@ -25,6 +25,11 @@
     "eject": "react-scripts eject",
     "deploy:cloudflare": "npm run build && npx wrangler pages deploy build --project-name thereplay"
   },
+  "jest": {
+    "moduleNameMapper": {
+      "^react-router/dom$": "<rootDir>/node_modules/react-router/dist/development/dom-export.js"
+    }
+  },
   "eslintConfig": {
     "extends": [
       "react-app",
