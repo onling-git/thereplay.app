@@ -14,8 +14,8 @@ const teams = [{ slug: 'southampton', name: 'Southampton' }, { slug: 'portsmouth
 const fixture = overrides => ({
   match_id: 19729063, createdAt: '2026-09-01T10:00:00Z',
   match_info: { starting_at: '2026-10-11T11:00:00Z' },
-  teams: { home: { team_slug: 'southampton', team_name: 'Southampton' },
-    away: { team_slug: 'portsmouth', team_name: 'Portsmouth' } },
+  teams: { home: { team_id: 65, team_slug: 'southampton', team_name: 'Southampton' },
+    away: { team_id: 2, team_slug: 'portsmouth', team_name: 'Portsmouth' } },
   match_status: { short_name: 'NS' }, ...overrides
 });
 
@@ -71,8 +71,18 @@ test('matches include actual scheduled fixtures once at their canonical home URL
   ] }, now);
   const xml = sitemapXml(entries);
   assert.equal((xml.match(/<url>/g) || []).length, 1);
-  assert.match(xml, /https:\/\/thereplay.app\/southampton\/match\/19729063/);
-  assert.doesNotMatch(xml, /\/live|\/portsmouth\/match/);
+  assert.match(xml, /https:\/\/thereplay.app\/southampton\/match\/19729063\/live<\/loc>/);
+  assert.doesNotMatch(xml, /\/portsmouth\/match|\/match\/\d+<\/loc>/);
+});
+
+test('matches use the supported away URL when the home club is outside coverage', () => {
+  const match = fixture({ teams: {
+    home: { team_slug: 'foreign', team_name: 'Foreign', supported: false },
+    away: { team_slug: 'southampton', team_name: 'Southampton', supported: true },
+  } });
+  const xml = sitemapXml(entriesFor('matches', { teams, matches: [match] }, now));
+  assert.match(xml, /https:\/\/thereplay.app\/southampton\/match\/19729063\/live<\/loc>/);
+  assert.doesNotMatch(xml, /\/foreign\/match|\/match\/\d+<\/loc>/);
 });
 
 test('reports include both published perspectives, exclude unlinked/other-team reports and use edit timestamps', () => {
@@ -87,6 +97,7 @@ test('reports include both published perspectives, exclude unlinked/other-team r
   ];
   const entries = entriesFor('reports', { teams, reports }, now);
   assert.equal(entries.length, 2);
+  assert.doesNotMatch(sitemapXml(entries), /\/match\/\d+<\/loc>/);
   assert.equal(entries[0].lastmod, '2026-10-12T14:00:00.000Z');
   assert.ok(entries[1].loc.endsWith('/portsmouth/match/19729063/report'));
 });
@@ -162,7 +173,8 @@ test('actual backend routes return XML, current database data, 404 and explicit 
     if (fail) throw new Error('DB unavailable');
     return currentTeams;
   } }));
-  t.mock.method(Match, 'find', () => ({ lean: async () => [fixture()] }));
+  let matches = [fixture()];
+  t.mock.method(Match, 'find', () => ({ lean: async () => matches }));
   t.mock.method(Report, 'aggregate', async () => []);
   t.mock.method(Snapshot, 'find', () => ({ lean: async () => [] }));
   t.mock.method(console, 'error', () => {});
@@ -179,6 +191,14 @@ test('actual backend routes return XML, current database data, 404 and explicit 
     assert.match(response.headers.get('content-type'), /application\/xml/);
     await parseStringPromise(await response.text());
   }
+  assert.match(await (await get('/sitemaps/matches.xml')).text(), /\/southampton\/match\/19729063\/live<\/loc>/);
+  matches = [fixture({ teams: {
+    home: { team_id: 999, team_slug: 'foreign', team_name: 'Foreign' },
+    away: { team_id: 65, team_slug: 'southampton', team_name: 'Southampton' },
+  } })];
+  const awayXml = await (await get('/sitemaps/matches.xml')).text();
+  assert.match(awayXml, /\/southampton\/match\/19729063\/live<\/loc>/);
+  assert.doesNotMatch(awayXml, /\/foreign\/match|\/match\/\d+<\/loc>/);
   currentTeams = [...teams, { slug: 'arsenal', name: 'Arsenal' }];
   assert.match(await (await get('/sitemaps/teams.xml')).text(), /\/arsenal/);
   assert.equal((await get('/sitemaps/unknown.xml')).status, 404);

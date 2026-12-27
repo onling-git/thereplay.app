@@ -17,6 +17,7 @@ async function aggregateFeeds(options = {}) {
 }
 const { publicReportStages } = require('../utils/publicReports');
 const { recordNewsSnapshot } = require('../utils/newsSitemapSnapshot');
+const { getAbsoluteMatchUrl } = require('../utils/matchUrl');
 
 // Helper to add timeout to promises
 function withTimeout(promise, ms, timeoutError = 'Request timeout') {
@@ -566,7 +567,7 @@ exports.getNewsForTeam = async (req, res) => {
       league_name: report.competition?.name || null,
       team_id: report.team_id,
       image_url: report.images?.[0] || null,
-      url: `https://thereplay.app/${encodeURIComponent(report.team_slug)}/match/${report.match_id}/report`
+      url: getAbsoluteMatchUrl(report.match_id, report.team_slug, 'report')
     }));
 
     let news = [];

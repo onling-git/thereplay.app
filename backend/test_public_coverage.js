@@ -231,7 +231,7 @@ test('favorite counts exclude stale saved matches at the query stage', async () 
           away: { team_id: 1, team_slug: 'supported', team_name: 'Supported' } }
       }, scope));
       const event = graph['@graph'].find(node => node['@type'] === 'SportsEvent');
-      assert.equal(event.url, 'https://thereplay.app/supported/match/5');
+      assert.equal(event.url, 'https://thereplay.app/supported/match/5/live');
       assert.equal(event.homeTeam['@id'], undefined);
       assert.equal(event.awayTeam['@id'], 'https://thereplay.app/supported/');
     });

@@ -3,6 +3,7 @@ const Match = require('../models/Match');
 const Team = require('../models/Team');
 const Report = require('../models/Report');
 const Tweet = require('../models/Tweet');
+const { getAbsoluteMatchUrl } = require('../utils/matchUrl');
 const { 
   generateMatchReportJsonLd, 
   extractMatchEventsForJsonLd, 
@@ -1159,7 +1160,7 @@ Instructions:
       const matchEvents = extractMatchEventsForJsonLd(match);
       const keywords = generateKeywords(match, normalizedTeamSlug2);
       
-      const reportUrl = `https://thereplay.app/reports/${normalizedTeamSlug2}/${match.match_id}`;
+      const reportUrl = getAbsoluteMatchUrl(match.match_id, normalizedTeamSlug2, 'report');
       const publishedAt = existingReport.created_at || new Date();
       const modifiedAt = new Date();
       
@@ -1245,7 +1246,7 @@ Instructions:
       const matchEvents = extractMatchEventsForJsonLd(match);
       const keywords = generateKeywords(match, normalizedTeamSlug2);
       
-      const reportUrl = `https://thereplay.app/reports/${normalizedTeamSlug2}/${match.match_id}`;
+      const reportUrl = getAbsoluteMatchUrl(match.match_id, normalizedTeamSlug2, 'report');
       const publishedAt = new Date();
       
       const jsonLdSchema = generateMatchReportJsonLd({

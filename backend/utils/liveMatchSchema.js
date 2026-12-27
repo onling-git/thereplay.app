@@ -1,6 +1,6 @@
 const { venuePlace } = require('./venue');
+const { SITE_URL, getAbsoluteMatchUrl } = require('./matchUrl');
 
-const SITE_URL = 'https://thereplay.app';
 const KEY_EVENTS = new Set([
   'GOAL', 'OWNGOAL', 'OWN_GOAL', 'PENALTY', 'MISSED_PENALTY',
   'YELLOWCARD', 'YELLOW_CARD', 'REDCARD', 'RED_CARD', 'YELLOWREDCARD',
@@ -29,7 +29,7 @@ function matchPageUrl(match) {
   const homeSlug = match.teams?.home?.supported === false
     ? match.teams?.away?.team_slug : match.teams?.home?.team_slug;
   if (!homeSlug || !match.match_id) throw new Error('Canonical match schema requires a home team slug and fixture ID');
-  return `${SITE_URL}/${encodeURIComponent(homeSlug)}/match/${encodeURIComponent(match.match_id)}`;
+  return getAbsoluteMatchUrl(match.match_id, homeSlug);
 }
 
 function buildLiveMatchGraph(match, venue = match.match_info?.venue) {

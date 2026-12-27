@@ -1,6 +1,6 @@
 const { isFinalMatch, matchPageUrl } = require('./liveMatchSchema');
+const { SITE_URL, getAbsoluteMatchUrl } = require('./matchUrl');
 
-const SITE_URL = 'https://thereplay.app';
 const TYPES = ['teams', 'matches', 'reports', 'pages'];
 const MAX_URLS = 50000;
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -71,7 +71,7 @@ function entriesFor(type, { teams = [], matches = [], reports = [], snapshots = 
       && ['home', 'away'].some(side => report.match?.teams?.[side]?.team_slug === report.team_slug
         && String(report.match?.reports?.[side] || '') === String(report._id))
     ).map(report => ({
-      loc: `${SITE_URL}/${report.team_slug}/match/${report.match_id}/report`,
+      loc: getAbsoluteMatchUrl(report.match_id, report.team_slug, 'report'),
       lastmod: latest([report.createdAt, report.updatedAt], now)
     }));
   }
