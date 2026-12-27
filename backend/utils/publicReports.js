@@ -20,4 +20,20 @@ async function publicReportStages(teamSlug) {
   ];
 }
 
-module.exports = { publicReportStages };
+async function publicReportAvailability(matches) {
+  if (!matches.length) return new Set();
+  const Report = require('../models/Report');
+  const reports = await Report.aggregate([
+    { $match: { match_id: { $in: matches.map(match => match.match_id) } } },
+    ...await publicReportStages(),
+    { $project: { _id: 1, match_id: 1, team_slug: 1 } }
+  ]);
+  return new Set(reports.map(report => `${report.match_id}:${report.team_slug}:${report._id}`));
+}
+
+function hasPublicReport(available, match, side, slug) {
+  const id = match.reports?.[side];
+  return Boolean(id && slug && available.has(`${match.match_id}:${slug}:${id}`));
+}
+
+module.exports = { publicReportStages, publicReportAvailability, hasPublicReport };

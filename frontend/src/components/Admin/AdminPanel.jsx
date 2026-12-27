@@ -9,6 +9,7 @@ import UnifiedRssManagement from './UnifiedRssManagement';
 import LeagueManagement from './LeagueManagement';
 import ReportTesting from './ReportTesting';
 import TeamStoryManagement from './TeamStoryManagement';
+import XConnection from './XConnection';
 import './AdminPanel.css';
 
 const AdminPanel = () => {
@@ -97,6 +98,12 @@ const AdminPanel = () => {
             >
               Team Story
             </button>
+            {adminUser.role === 'super_admin' && (
+              <button className={`nav-tab ${activeTab === 'x-connection' ? 'active' : ''}`}
+                onClick={() => setActiveTab('x-connection')}>
+                X Connection
+              </button>
+            )}
           </div>
         </div>
         <button onClick={handleLogout} className="logout-button">
@@ -130,6 +137,9 @@ const AdminPanel = () => {
         )}
         {activeTab === 'team-story' && (
           <TeamStoryManagement user={adminUser} />
+        )}
+        {activeTab === 'x-connection' && adminUser.role === 'super_admin' && (
+          <XConnection />
         )}
       </div>
     </div>

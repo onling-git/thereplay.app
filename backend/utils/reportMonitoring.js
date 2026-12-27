@@ -3,7 +3,7 @@ const Match = require('../models/Match');
 const Report = require('../models/Report');
 const { generateBothReports } = require('../controllers/reportController');
 const { getEnabledLeagueIds } = require('./leagueHelper');
-const { generationDisabledReason, automaticReportSkipReason, assertEnglishReportTeam } = require('../services/reportGenerationPolicy');
+const { generationDisabledReason, automaticReportSkipReason, automaticTeamSkipReason, assertEnglishReportTeam } = require('../services/reportGenerationPolicy');
 
 // Comprehensive report monitoring utilities
 class ReportMonitoring {
@@ -62,8 +62,8 @@ class ReportMonitoring {
           const eligibleSides = {};
           for (const side of ['home', 'away']) {
             try {
-              await assertEnglishReportTeam(match, match[`${side}_team_slug`] || match.teams?.[side]?.team_slug);
-              eligibleSides[side] = true;
+              const team = await assertEnglishReportTeam(match, match[`${side}_team_slug`] || match.teams?.[side]?.team_slug);
+              eligibleSides[side] = !automaticTeamSkipReason(match, team);
             } catch (error) {
               if (error.code !== 'REPORT_TEAM_NOT_ELIGIBLE') throw error;
               eligibleSides[side] = false;
@@ -253,8 +253,8 @@ class ReportMonitoring {
           const required = {};
           for (const side of ['home', 'away']) {
             try {
-              await assertEnglishReportTeam(match, match[`${side}_team_slug`] || match.teams?.[side]?.team_slug);
-              required[side] = true;
+              const team = await assertEnglishReportTeam(match, match[`${side}_team_slug`] || match.teams?.[side]?.team_slug);
+              required[side] = !automaticTeamSkipReason(match, team);
             } catch (error) {
               if (error.code !== 'REPORT_TEAM_NOT_ELIGIBLE') throw error;
               required[side] = false;

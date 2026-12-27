@@ -1,4 +1,5 @@
 const Team = require('../models/Team');
+const { publicReportAvailability, hasPublicReport } = require('./publicReports');
 
 function currentSeasonFilter(now = new Date()) {
   return {
@@ -25,6 +26,7 @@ function currentSeasonFilter(now = new Date()) {
 }
 
 async function enrichFixtureBadges(matches) {
+  const availableReports = await publicReportAvailability(matches);
   const ids = [...new Set(matches.flatMap((match) =>
     [match.teams?.home?.team_id, match.teams?.away?.team_id]
   ).filter((id) => id != null))];
@@ -41,7 +43,7 @@ async function enrichFixtureBadges(matches) {
         ...team,
         logo: team?.logo || record?.image_path || null,
         team_slug: team?.team_slug || record?.slug || '',
-        has_report: Boolean(match.reports?.[side] && String(match.reports[side]).trim()),
+        has_report: hasPublicReport(availableReports, match, side, team?.team_slug || record?.slug),
       }];
     })),
   }));

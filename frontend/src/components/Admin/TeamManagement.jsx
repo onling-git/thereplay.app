@@ -13,6 +13,7 @@ const TeamManagement = ({ user }) => {
   const [showAddReporter, setShowAddReporter] = useState(false);
   const [newReporter, setNewReporter] = useState({ name: '', handle: '', verified: false, follower_count: 0 });
   const [hashtagInput, setHashtagInput] = useState('');
+  const [savingReportTeam, setSavingReportTeam] = useState(null);
 
   // Helper function to add hashtags
   const addHashtag = (teamId, value) => {
@@ -99,6 +100,25 @@ const TeamManagement = ({ user }) => {
     }
   };
 
+  const updateReportGeneration = async (team, enabled) => {
+    setSavingReportTeam(team.id);
+    setError('');
+    setSuccessMessage('');
+    try {
+      const result = await adminApi.updateTeamReportGeneration(team.id, enabled);
+      setTeams(current => current.map(item => item.id === team.id ? {
+        ...item,
+        report_generation_enabled: result.report_generation_enabled,
+        report_generation_started_at: result.report_generation_started_at
+      } : item));
+      setSuccessMessage(`Match report generation ${enabled ? 'enabled' : 'disabled'} for ${team.name}.`);
+    } catch (err) {
+      setError(`Failed to update match report generation: ${err.body?.error || err.message}`);
+    } finally {
+      setSavingReportTeam(null);
+    }
+  };
+
   const addReporter = async (teamId, reporterData) => {
     try {
       await adminApi.addTeamReporter(teamId, reporterData);
@@ -137,7 +157,7 @@ const TeamManagement = ({ user }) => {
   return (
     <div className="team-management">
       <div className="team-management-header">
-        <h2>Team Twitter Management</h2>
+        <h2>Team Management</h2>
         <div className="search-bar">
           <input
             type="text"
@@ -146,6 +166,7 @@ const TeamManagement = ({ user }) => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+        <p>Match report generation applies to future fixtures only. Existing reports remain public. Competition and global report settings also apply.</p>
       </div>
 
       {error && (
@@ -165,6 +186,7 @@ const TeamManagement = ({ user }) => {
           <thead>
             <tr>
               <th>Team</th>
+              <th>Match reports</th>
               <th>Hashtags</th>
               <th>Tweet Fetch</th>
               <th>Fan Feed</th>
@@ -180,6 +202,15 @@ const TeamManagement = ({ user }) => {
                     <strong>{team.name}</strong>
                     <small>/{team.slug}</small>
                   </div>
+                </td>
+                <td>
+                  <label>
+                    <input type="checkbox" aria-label={`Generate match reports for ${team.name}`}
+                      checked={team.report_generation_enabled === true}
+                      disabled={savingReportTeam !== null}
+                      onChange={(event) => updateReportGeneration(team, event.target.checked)} />
+                    {team.report_generation_enabled ? ' On' : ' Off'}
+                  </label>
                 </td>
                 <td>
                   {editingTeam === team.id ? (

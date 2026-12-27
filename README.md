@@ -64,8 +64,18 @@ can manually generate private V2, V3 or V4 drafts from Report Testing, then
 explicitly promote a draft to the report visible in that environment. Drafts
 require configured AI credentials and incur provider charges. Setting
 `REPORT_GENERATION_ENABLED=false` disables even manual drafts in any environment.
-Report eligibility follows the public coverage policy below, not a club's
-country field. Welsh clubs playing in supported English leagues are included.
+Report eligibility requires the public coverage policy below and the team-level
+**Match reports** switch in Admin > Team Management. This switch defaults off
+for every team, including newly discovered teams. Enable Southampton explicitly
+after deployment. Competition report switches and global restrictions still
+apply. The team switch also applies to manual drafts and regeneration.
+Enabling a team schedules automatic reports only for fixtures kicking off after
+the switch was enabled; re-enabling resets that cutoff. An administrator may
+explicitly regenerate an older fixture while the team is enabled. Disabling a
+team does not remove existing reports, links or sitemap entries. A request
+already in progress may still complete and incur charges.
+Report eligibility is based on coverage, not a club's country field; Welsh
+clubs playing in supported English leagues can be eligible.
 Stored reports outside public coverage remain available to administrators but
 are not publicly listed or served.
 
@@ -104,7 +114,7 @@ single-report regeneration remains subject to club and competition eligibility.
 Automatic generation skips matches without a confirmed, consistent full-time
 result before starting a generation trace or AI request. Failed paid V4 attempts
 have a six-hour automatic retry cooldown; explicit single-report regeneration
-can bypass this cooldown, but not the staging or English-team restrictions.
+can bypass this cooldown, but not the staging, team or competition restrictions.
 
 Run 1 uses OpenAI `gpt-6-luna` unless `INTERPRETATION_MODEL` overrides it.
 The V4 final reporter defaults to Claude (`CLAUDE_REPORT_MODEL`, default
@@ -300,26 +310,29 @@ team overview/card styles here. Edit this stylesheet to change the guest
 dashboard without changing the live hub. Only team search and the login modal
 remain shared UI components.
 
-## Staging team directory and team hub SSR
+## Team directory and team hub SSR
 
-The team directory SSR experiment runs only on non-production hosts.
+The team directory runs as server-rendered HTML on production and preview hosts.
 Set `ENABLE_TEAM_DIRECTORY_SSR=false` in preview environment variables to
-disable it without a code rollback. Production hosts always bypass it.
+disable it without a code rollback.
 Build preview assets with `REACT_APP_API_BASE` set to the staging API;
 the checked-in production build configuration otherwise points the browser
 at production on local preview hosts.
-The server reads public coverage from the staging API (or `STAGING_API_BASE`)
+The server reads public coverage from the matching production or staging API
+(override with `PRODUCTION_API_BASE` or `STAGING_API_BASE`)
 and embeds a React-rendered directory and hydration data. The team directory
 is public without optional consent; team hubs remain behind the existing
 consent/subscription UX gate. The preview homepage also serves its public
 footer links in initial HTML. No personalised data is included and responses
 use `no-store`. Preview noindex/robots blocking remains in force. Most of the
 homepage remains client-rendered.
+Deploy the backend sitemap update alongside the frontend so `/teams` is listed
+in the production pages sitemap.
 
-The staging team hub experiment renders the existing hub components from public
+The team hub renderer renders the existing hub components from public
 team, fixture, news, statistics, standings, community and social data. It does
 not add a separate summary to the customer-facing page. Set
-`ENABLE_TEAM_HUB_SSR=false` to disable it; production domains always bypass it.
+`ENABLE_TEAM_HUB_SSR=false` to disable it on any host.
 The normal JavaScript application retains the consent/subscription gate; the
 public HTML is visible without JavaScript and can be inspected without consent,
 so the gate is not server-side access control. The server renderer is bundled

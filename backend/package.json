@@ -43,6 +43,7 @@
     "openai": "^6.1.0",
     "openapi": "^1.0.1",
     "redis": "^4.6.7",
+    "simple-oauth2": "^5.1.0",
     "stripe": "^19.3.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",

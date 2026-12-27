@@ -16,7 +16,7 @@ function loadController({ match, storedReports, pipeline }) {
     if (team.country_id !== 462) throw Object.assign(new Error('Outside selected coverage'), { code: 'REPORT_TEAM_NOT_ELIGIBLE' });
     return team;
   });
-  mock.method(Team, 'findOne', () => ({ lean: async () => ({ country_id: 462 }) }));
+  mock.method(Team, 'findOne', () => ({ lean: async () => ({ country_id: 462, report_generation_enabled: true, report_generation_started_at: new Date('2000-01-01') }) }));
   mock.method(ReportGenerationTrace, 'findOne', () => ({ lean: async () => null }));
   const locks = new Map();
   mock.method(ReportGenerationLock, 'findOneAndUpdate', async (filter, update) => {
@@ -160,7 +160,7 @@ test('staging blocks automatic and explicit generation before database claims or
         return { report: currentReport(args.teamSlug), metadata: {} };
       }
     });
-    mock.method(Team, 'findOne', filter => ({ lean: async () => ({ country_id: filter.slug === 'southampton' ? 462 : 32 }) }));
+    mock.method(Team, 'findOne', filter => ({ lean: async () => ({ country_id: filter.slug === 'southampton' ? 462 : 32, report_generation_enabled: true, report_generation_started_at: new Date('2000-01-01') }) }));
     try {
       const result = await loaded.controller.generateBothReportsV4ForMatch(match.match_id);
       assert.deepEqual(calls, ['southampton']);
@@ -168,6 +168,49 @@ test('staging blocks automatic and explicit generation before database claims or
       await assert.rejects(loaded.controller.generateReportV4ForTeam(match.match_id, 'portsmouth', { force: true }), { code: 'REPORT_TEAM_NOT_ELIGIBLE' });
     } finally { loaded.restore(); }
   });
+
+test('only enabled teams generate automatically and forced generation cannot bypass the switch', async () => {
+  const calls = [];
+  const loaded = loadController({
+    match, storedReports: new Map(),
+    pipeline: async args => {
+      calls.push(args.teamSlug);
+      return { report: currentReport(args.teamSlug), metadata: {} };
+    }
+  });
+  mock.method(Team, 'findOne', filter => ({ lean: async () => ({
+    country_id: 462, report_generation_enabled: filter.slug === 'southampton',
+    report_generation_started_at: new Date('2000-01-01')
+  }) }));
+  try {
+    const result = await loaded.controller.generateBothReportsV4ForMatch(match.match_id);
+    assert.deepEqual(calls, ['southampton']);
+    assert.equal(result.reports.away, null);
+    await assert.rejects(loaded.controller.generateReportV4ForTeam(match.match_id, 'portsmouth', { force: true }), { code: 'REPORT_TEAM_NOT_ELIGIBLE' });
+  } finally { loaded.restore(); }
+});
+
+test('team activation date skips automatic historical generation but allows explicit regeneration', async () => {
+  const calls = [];
+  const loaded = loadController({
+    match, storedReports: new Map(),
+    pipeline: async args => {
+      calls.push(args.teamSlug);
+      return { report: currentReport(args.teamSlug), metadata: {} };
+    }
+  });
+  mock.method(Team, 'findOne', () => ({ lean: async () => ({
+    country_id: 462, report_generation_enabled: true, report_generation_started_at: new Date()
+  }) }));
+  try {
+    const result = await loaded.controller.generateBothReportsV4ForMatch(match.match_id);
+    assert.equal(result.skipped, true);
+    assert.match(result.skippedTeams.home, /historical backfill/);
+    assert.equal(calls.length, 0);
+    await loaded.controller.generateReportV4ForTeam(match.match_id, 'southampton', { force: true });
+    assert.deepEqual(calls, ['southampton']);
+  } finally { loaded.restore(); }
+});
 
   test('unconfirmed matches skip before generation or trace creation', async () => {
     const loaded = loadController({

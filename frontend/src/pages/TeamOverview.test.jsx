@@ -8,6 +8,7 @@ import {
   getTeamSeasonStatistics,
 } from '../api';
 import TeamOverview from './TeamOverview';
+import FixturesCard from '../components/FixturesCard/FixturesCard.jsx';
 
 jest.mock('react-router-dom', () => ({
   useParams: jest.fn(),
@@ -22,7 +23,7 @@ jest.mock('../api', () => ({
 }));
 jest.mock('../api/base', () => ({ API_BASE: 'https://api.example.com' }));
 jest.mock('../components/MatchInfoCard/MatchInfoCard', () => () => null);
-jest.mock('../components/FixturesCard/FixturesCard.jsx', () => () => null);
+jest.mock('../components/FixturesCard/FixturesCard.jsx', () => jest.fn(() => null));
 jest.mock('../components/CompetitionsCard/CompetitionsCard', () => () => null);
 jest.mock('../components/AdSense', () => ({
   AdSenseAd: () => null,
@@ -40,6 +41,7 @@ const responseFor = (team) => ({ ok: true, json: async () => team });
 const schemaScript = () => document.querySelector('script[type="application/ld+json"]');
 
 beforeEach(() => {
+  FixturesCard.mockClear();
   getLastMatchForTeam.mockResolvedValue(null);
   getTeamStandings.mockResolvedValue({ data: [] });
   getTeamCompetitions.mockResolvedValue({ competitions: [] });
@@ -49,6 +51,24 @@ beforeEach(() => {
   global.fetch = jest.fn().mockResolvedValue(responseFor({ tweets: [] }));
   jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
   jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+test('passes verified report availability through to recent fixture cards', async () => {
+  global.fetch.mockImplementation(url => Promise.resolve(responseFor(
+    url.endsWith('/api/teams/southampton')
+      ? { id: 65, slug: 'southampton', name: 'Southampton' }
+      : { tweets: [] }
+  )));
+  getTeamFixtures.mockResolvedValue({
+    recent: [{
+      match_id: 123, report_available: true, date: '2026-10-20T15:00:00Z',
+      teams: { home: { team_slug: 'southampton', team_name: 'Southampton' }, away: { team_slug: 'portsmouth', team_name: 'Portsmouth' } }
+    }], upcoming: []
+  });
+  render(<TeamOverview />);
+  await waitFor(() => expect(FixturesCard.mock.calls.some(([props]) =>
+    props.matchInfo?.match_id === 123 && props.matchInfo.report_available === true
+  )).toBe(true));
 });
 
 afterEach(() => {

@@ -6,7 +6,7 @@ import { onRequest } from '../functions/_middleware.js';
 const team = { id: 65, slug: 'southampton', name: 'Southampton', venue: { name: "St Mary's" },
   story: { content: 'A club story' }, privateField: 'not-for-html' };
 const recent = {
-  match_id: 123, date: '2026-01-01T12:00:00Z',
+  match_id: 123, date: '2026-01-01T12:00:00Z', report_available: true,
   teams: { home: { team_name: 'Arsenal', team_slug: 'arsenal' }, away: { team_name: 'Southampton', team_slug: 'southampton' } },
   match_status: { state: 'FT' }, score: { home: 2, away: 1 },
 };
@@ -48,13 +48,49 @@ test('renders the actual hub cards, stories and links without adding an overview
   assert.equal(result.headers.get('etag'), null);
 });
 
-test('production, other routes and disabled flag do not invoke the APIs', async () => {
-  for (const ctx of [
+test('does not advertise a report that is unavailable', async () => {
+  const result = await renderTeamHubHtml(context(), async url => {
+    const body = responses(url);
+    if (new URL(url).pathname.endsWith('/fixtures')) {
+      return Response.json({ ...body, recent: body.recent.map(match => ({ ...match, report_available: false })) });
+    }
+    return Response.json(body);
+  });
+  assert.equal(result.status, 200);
+  assert.doesNotMatch(await result.text(), /href="\/southampton\/match\/123\/report"/);
+});
+
+test('production uses the production API and preview uses staging', async () => {
+  const productionCalls = [];
+  const productionFetch = async url => {
+    productionCalls.push(url);
+    return Response.json(responses(url));
+  };
+  const production = await renderTeamHubHtml(
     context('https://thereplay.app/southampton'),
-    context('https://www.thereplay.app/southampton'),
+    productionFetch
+  );
+  assert.equal(production.status, 200);
+  assert.match(await production.text(), /Recent Matches/);
+  assert.ok(productionCalls.length > 0);
+  assert.ok(productionCalls.every(url =>
+    url.startsWith('https://virtuous-exploration-production.up.railway.app/')));
+
+  const overrideCalls = [];
+  await renderTeamHubHtml(
+    context('https://www.thereplay.app/southampton', { PRODUCTION_API_BASE: 'https://production-api.example' }),
+    async url => { overrideCalls.push(url); return Response.json(responses(url)); }
+  );
+  assert.ok(overrideCalls.length > 0);
+  assert.ok(overrideCalls.every(url => url.startsWith('https://production-api.example/')));
+});
+
+test('other hosts, unrelated routes and disabled flag do not invoke APIs', async () => {
+  for (const ctx of [
     context(undefined, { ENABLE_TEAM_HUB_SSR: 'false' }),
     context('https://staging.pages.dev/teams'),
     context('https://staging.pages.dev/southampton/news'),
+    context('https://example.com/southampton'),
   ]) {
     const fetch = mock.fn();
     assert.equal((await renderTeamHubHtml(ctx, fetch)).status, 200);
@@ -85,7 +121,7 @@ test('escapes public user content and strips executable markup from article summ
   assert.match(html, /&lt;script&gt;doNotExecute/);
 });
 
-test('Pages middleware retains preview noindex', async t => {
+test('Pages middleware enables production SSR without preview noindex and retains preview noindex', async t => {
   t.mock.method(globalThis, 'fetch', fetchApi);
   const response = await onRequest(context());
   assert.equal(response.status, 200);
@@ -94,4 +130,11 @@ test('Pages middleware retains preview noindex', async t => {
   assert.match(html, /Recent Matches/);
   assert.match(html, /<title>Southampton Hub \| The Replay<\/title>/);
   assert.match(html, /id="team-hub-static"/);
+  const production = await onRequest(context('https://thereplay.app/southampton'));
+  assert.equal(production.status, 200);
+  assert.equal(production.headers.get('x-robots-tag'), null);
+  const productionHtml = await production.text();
+  assert.match(productionHtml, /Recent Matches/);
+  assert.match(productionHtml, /<title>Southampton Hub \| The Replay<\/title>/);
+  assert.match(productionHtml, /id="team-hub-static"/);
 });

@@ -328,7 +328,7 @@ const MatchInfoCard = ({
               <Link to={getMatchUrl(matchInfo.match_id, teamSlug)}>
                 Live updates
               </Link>
-              {isLastMatch && (
+              {isLastMatch && matchInfo.report_available === true && (
                 <>
                   <span className="separator"> • </span>
                   <Link to={getMatchUrl(matchInfo.match_id, teamSlug, 'report')}>

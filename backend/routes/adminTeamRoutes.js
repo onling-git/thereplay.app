@@ -57,6 +57,8 @@ router.get('/teams', async (req, res) => {
     const teams = await Team.find({}, {
       name: 1,
       slug: 1,
+      report_generation_enabled: 1,
+      report_generation_started_at: 1,
       twitter: 1,
       _id: 1
     }).sort({ name: 1 });
@@ -65,6 +67,8 @@ router.get('/teams', async (req, res) => {
       id: team._id,
       name: team.name,
       slug: team.slug,
+      report_generation_enabled: team.report_generation_enabled === true,
+      report_generation_started_at: team.report_generation_started_at || null,
       hashtag: team.twitter?.hashtag || '',
       alternative_hashtags: team.twitter?.alternative_hashtags || [],
       tweet_fetch_enabled: team.twitter?.tweet_fetch_enabled || false,
@@ -85,6 +89,28 @@ router.get('/teams', async (req, res) => {
       error: 'Failed to fetch teams',
       message: error.message
     });
+  }
+});
+
+router.put('/teams/:teamId/report-generation', async (req, res) => {
+  try {
+    const { enabled } = req.body;
+    if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
+    const filter = { _id: req.params.teamId, report_generation_enabled: enabled ? { $ne: true } : true };
+    const update = enabled
+      ? { report_generation_enabled: true, report_generation_started_at: new Date() }
+      : { report_generation_enabled: false };
+    const team = await Team.findOneAndUpdate(filter, { $set: update }, { new: true })
+      || await Team.findById(req.params.teamId);
+    if (!team) return res.status(404).json({ error: 'Team not found' });
+    return res.json({
+      success: true,
+      report_generation_enabled: team.report_generation_enabled === true,
+      report_generation_started_at: team.report_generation_started_at || null
+    });
+  } catch (error) {
+    console.error('Error updating report generation:', error);
+    return res.status(500).json({ error: 'Failed to update report generation' });
   }
 });
 

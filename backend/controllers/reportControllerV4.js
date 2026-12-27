@@ -5,7 +5,7 @@ const { generateReportPipelineV4 } = require('../services/reportPipelineV4');
 const { WRITER_VERSION } = require('../services/matchReportWriterV4');
 const { saveReportToDatabase } = require('./reportControllerV2');
 const { withReportGenerationLock } = require('../services/reportGenerationLock');
-const { assertGenerationEnabled, assertEnglishReportTeam, automaticReportSkipReason, generationDisabledReason } = require('../services/reportGenerationPolicy');
+const { assertGenerationEnabled, assertEnglishReportTeam, automaticTeamSkipReason, automaticReportSkipReason, generationDisabledReason } = require('../services/reportGenerationPolicy');
 const ReportGenerationTrace = require('../models/ReportGenerationTrace');
 
 function isCurrentV4Report(report, writerProvider) {
@@ -18,8 +18,8 @@ async function generateReportV4ForTeam(matchId, teamSlug, options = {}) {
   teamSlug = String(teamSlug || '').trim().toLowerCase();
   const match = await Match.findOne({ match_id: Number(matchId) }).lean();
   if (!match) throw Object.assign(new Error(`Match ${matchId} not found`), { status: 404 });
-  await assertEnglishReportTeam(match, teamSlug);
-  const automaticSkip = !options.force && await automaticReportSkipReason(match);
+  const team = await assertEnglishReportTeam(match, teamSlug);
+  const automaticSkip = !options.force && (automaticTeamSkipReason(match, team) || await automaticReportSkipReason(match));
   if (automaticSkip) {
     console.warn(`[reports] Skipping ${matchId}/${teamSlug}: ${automaticSkip}`);
     options.onSkip?.(automaticSkip);
@@ -86,7 +86,12 @@ async function generateBothReportsV4ForMatch(matchId, { autoCollectTweets = true
   await Promise.all(['home', 'away'].map(async side => {
     const teamSlug = teamSlugs[side];
     try {
-      await assertEnglishReportTeam(match, teamSlug);
+      const team = await assertEnglishReportTeam(match, teamSlug);
+      const reason = automaticTeamSkipReason(match, team);
+      if (reason) {
+        skippedTeams[side] = reason;
+        return;
+      }
     } catch (error) {
       if (error.code !== 'REPORT_TEAM_NOT_ELIGIBLE') throw error;
       skippedTeams[side] = error.message;
