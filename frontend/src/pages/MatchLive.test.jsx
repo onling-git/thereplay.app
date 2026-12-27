@@ -37,9 +37,9 @@ const match = {
   events: [], comments: [], match_status: { short_name: 'NS' },
 };
 const schema = (id = '19729063', headline = 'Southampton vs Portsmouth') => ({
-  matchUrl: `https://thereplay.app/southampton/match/${id}`,
+  matchUrl: `https://thereplay.app/southampton/match/${id}/live`,
   graph: { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'SportsEvent', '@id': `https://thereplay.app/southampton/match/${id}#event`, name: headline },
+    { '@type': 'SportsEvent', '@id': `https://thereplay.app/southampton/match/${id}/live#event`, url: `https://thereplay.app/southampton/match/${id}/live`, name: headline },
   ] },
 });
 const script = () => document.getElementById('live-match-structured-data');
@@ -117,6 +117,9 @@ test('renders the backend canonical graph and refreshes it when SSE changes the 
   const { rerender, unmount } = render(<MatchLive />);
   await waitFor(() => expect(script()).not.toBeNull());
   expect(JSON.parse(script().textContent)).toEqual(schema().graph);
+  expect(document.querySelector('link[rel="canonical"]').href).toBe(schema().matchUrl);
+  expect(document.querySelector('meta[property="og:url"]').content).toBe(schema().matchUrl);
+  expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   const updatedSchema = schema('19729063', 'Updated match');
   getMatchSchema.mockResolvedValue(updatedSchema);
   useSSE.mockReturnValue({ data: { match_id: 19729063, match_status: { short_name: 'FT' } }, status: 'complete' });
@@ -138,8 +141,9 @@ test('ignores a late schema response when navigating to a different match', asyn
   await waitFor(() => expect(script()).not.toBeNull());
   await act(async () => { resolveOld(schema()); });
   expect(JSON.parse(script().textContent)['@graph'][0]['@id']).toBe(
-    'https://thereplay.app/southampton/match/19729064#event'
+    'https://thereplay.app/southampton/match/19729064/live#event'
   );
+  expect(document.querySelector('link[rel="canonical"]').href).toBe(schema('19729064').matchUrl);
 });
 
 test('a schema service failure removes obsolete structured data and is logged', async () => {
@@ -150,7 +154,31 @@ test('a schema service failure removes obsolete structured data and is logged', 
   useSSE.mockReturnValue({ data: { match_id: 19729063, match_status: { short_name: 'POSTP' } }, status: 'open' });
   rerender(<MatchLive />);
   await waitFor(() => expect(script()).toBeNull());
+  expect(document.querySelector('link[rel="canonical"]').href).toBe(schema().matchUrl);
   expect(error).toHaveBeenCalledWith('Failed to fetch match schema:', expect.any(Error));
+});
+
+test('away live pages canonicalise to the supported home match centre', async () => {
+  useParams.mockReturnValue({ teamSlug: 'portsmouth', matchId: '19729063' });
+  render(<MatchLive />);
+  await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.href).toBe(schema().matchUrl));
+  await waitFor(() => expect(document.title).toBe('Southampton: Southampton vs Portsmouth coverage | The Replay'));
+  expect(document.querySelector('meta[property="og:url"]').content).toBe(schema().matchUrl);
+});
+
+test('uses the away live URL when the home club is unsupported', async () => {
+  useParams.mockReturnValue({ teamSlug: 'portsmouth', matchId: '19729063' });
+  getMatch.mockResolvedValue({
+    ...match, teams: { home: { ...match.teams.home, supported: false }, away: match.teams.away },
+  });
+  getMatchSchema.mockResolvedValue({
+    matchUrl: 'https://thereplay.app/portsmouth/match/19729063/live',
+    graph: { '@context': 'https://schema.org', '@graph': [] },
+  });
+  render(<MatchLive />);
+  await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.href)
+    .toBe('https://thereplay.app/portsmouth/match/19729063/live'));
+  await waitFor(() => expect(document.title).toBe('Portsmouth: Southampton vs Portsmouth coverage | The Replay'));
 });
 
 test('uses the report score card while retaining live scores, status and team events', async () => {

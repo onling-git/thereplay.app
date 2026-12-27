@@ -38,9 +38,14 @@ test('loads the requested report and removes its schema when leaving', async () 
   expect(script()).toBeNull();
   await act(async () => { resolve(response(payload('portsmouth', '19729063', 'Away report'))); });
   expect(await screen.findByRole('heading', { name: 'Away report' })).toBeInTheDocument();
+  expect(document.title).toBe('Away report | The Replay');
+  expect(document.querySelector('meta[name="description"]').content).toContain('Southampton vs Portsmouth');
   expect(JSON.parse(script().textContent)['@id']).toBe(
     'https://thereplay.app/portsmouth/match/19729063/report#article'
   );
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/portsmouth/match/19729063/report');
+  expect(document.querySelector('meta[property="og:url"]').content).toBe(JSON.parse(script().textContent).url);
+  expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   unmount();
   expect(script()).toBeNull();
 });
@@ -59,15 +64,20 @@ test('navigation removes old schema and ignores an out-of-order response', async
   await act(async () => { resolveHome(response(payload('southampton', '19729063', 'Home report'))); });
   await act(async () => { resolveAway(response(payload('portsmouth', '19729063', 'Away report'))); });
   expect(JSON.parse(script().textContent).headline).toBe('Home report');
+  expect(document.title).toBe('Home report | The Replay');
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/southampton/match/19729063/report');
 
   useParams.mockReturnValue({ teamSlug: 'portsmouth', matchId: '19729064' });
   rerender(<MatchReport />);
   expect(script()).toBeNull();
+  expect(document.querySelector('link[rel="canonical"]')).toBeNull();
   await act(async () => { resolveOther(response(payload('portsmouth', '19729064', 'Another report'))); });
   expect(JSON.parse(script().textContent)['@id']).toBe(
     'https://thereplay.app/portsmouth/match/19729064/report#article'
   );
   expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/portsmouth/match/19729064/report');
+  expect(document.querySelector('meta[property="og:url"]').content).toBe('https://thereplay.app/portsmouth/match/19729064/report');
 });
 
 test('failed navigation leaves no previous article schema', async () => {

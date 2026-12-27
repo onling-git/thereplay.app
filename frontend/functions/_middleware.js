@@ -1,6 +1,8 @@
 // Basic authentication middleware for Cloudflare Pages
 // This middleware will run on ALL requests
 import { renderLiveMatchHtml } from '../server/liveMatchHtml.mjs';
+import { renderReportMatchHtml } from '../server/reportMatchHtml.mjs';
+import { renderPageMetadata } from '../server/metadataHtml.mjs';
 import { legacyTeamNewsPath } from '../src/utils/teamNewsUrl.mjs';
 import { renderNewsHtml } from '../server/newsHtml.mjs';
 import { serveSitemap } from '../server/sitemapProxy.mjs';
@@ -26,10 +28,12 @@ export async function onRequest(context) {
     // TEMPORARY: Site-wide authentication disabled for AdSense testing
     // TODO: Remove this early return to re-enable the basic auth gate
     const response = await serveSitemap({ ...context, next: () =>
-      renderNewsHtml({ ...context, next: () =>
-        renderHomeNavigationHtml({ ...context, next: () =>
-          renderTeamDirectoryHtml({ ...context, next: () =>
-            renderTeamHubHtml({ ...context, next: () => renderLiveMatchHtml(context) }) }) }) }) });
+      renderPageMetadata({ ...context, next: () =>
+        renderNewsHtml({ ...context, next: () =>
+          renderHomeNavigationHtml({ ...context, next: () =>
+            renderTeamDirectoryHtml({ ...context, next: () =>
+              renderTeamHubHtml({ ...context, next: () =>
+                renderReportMatchHtml({ ...context, next: () => renderLiveMatchHtml(context) }) }) }) }) }) }) });
     if (production) return response;
     const protectedResponse = new Response(response.body, response);
     protectedResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');

@@ -52,7 +52,7 @@ test('renders report-specific content, dates, references and actual images', () 
       publisher: { '@id': 'https://thereplay.app/#organization' },
     },
     about: [
-      { '@id': 'https://thereplay.app/southampton/match/19729063#event' },
+      { '@id': 'https://thereplay.app/southampton/match/19729063/live#event' },
       { '@id': 'https://thereplay.app/portsmouth/' },
     ],
   });
@@ -104,8 +104,15 @@ test('handles legacy string reports and missing home slug', () => {
   const schema = readSchema(container);
   expect(schema.headline).toBe('Southampton vs Portsmouth Match Report');
   expect(schema.description).toBe('Legacy text');
-  expect(schema.about[0]['@id']).toBe('https://thereplay.app/portsmouth/match/19729063#event');
+  expect(schema.about[0]['@id']).toBe('https://thereplay.app/portsmouth/match/19729063/live#event');
   expect(schema).not.toHaveProperty('datePublished');
+});
+
+test('references the supported away match centre when the home club is outside coverage', () => {
+  const { container } = renderSchema({
+    ...data, home_team_supported: false, away_team_slug: 'portsmouth',
+  });
+  expect(readSchema(container).about[0]['@id']).toBe('https://thereplay.app/portsmouth/match/19729063/live#event');
 });
 
 test.each([

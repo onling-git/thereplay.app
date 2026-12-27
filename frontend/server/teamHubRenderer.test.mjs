@@ -90,5 +90,8 @@ test('Pages middleware retains preview noindex', async t => {
   const response = await onRequest(context());
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
-  assert.match(await response.text(), /Recent Matches/);
+  const html = await response.text();
+  assert.match(html, /Recent Matches/);
+  assert.match(html, /<title>Southampton Hub \| The Replay<\/title>/);
+  assert.match(html, /id="team-hub-static"/);
 });

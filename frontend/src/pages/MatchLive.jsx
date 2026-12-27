@@ -6,10 +6,13 @@ import { sseMatchUrl, getMatch, getTeamSnapshot, getMatchSchema, getLeagueStandi
 import { AdSenseAd, PremiumBanner } from "../components/AdSense";
 import Breadcrumbs from "../components/Breadcrumbs/Breadcrumbs";
 import LiveMatchStructuredData from "../components/LiveMatchStructuredData";
+import PageMetadata from "../components/PageMetadata";
+import { liveMetadata } from "../utils/pageMetadata.mjs";
 import { isDismissalEvent, prepareLiveComments } from "../utils/liveCommentary";
 import { getPlayerLineupEvents, getPlayerLineupEventDetails } from "../utils/lineupEvents";
 import { useAuth } from "../contexts/AuthContext";
 import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview, getEditableCreatorComments, editCreatorComment } from "../api/creator";
+import { getAbsoluteMatchUrl, getMatchUrl } from "../utils/matchUrl.mjs";
 import "./css/MatchReport.css";
 import "./css/matchLive.css";
 
@@ -689,13 +692,19 @@ export default function MatchLive() {
   if (!matchSnapshot || !matchSnapshot.teams)
     return <><LiveMatchStructuredData matchId={matchId} /><div>Loading match… SSE status: {status}</div></>;
 
+  const canonicalTeam = matchSnapshot.teams.home?.supported === false
+    ? matchSnapshot.teams.away : matchSnapshot.teams.home;
+  const canonicalUrl = String(matchSnapshot.match_id) === String(matchId) && canonicalTeam?.team_slug
+    ? getAbsoluteMatchUrl(matchId, canonicalTeam.team_slug) : null;
+
   return (
     <div className="match-live">
+      {canonicalUrl && <PageMetadata key={`${teamSlug}:${matchId}`} metadata={liveMetadata(matchSnapshot.teams.home?.team_name, matchSnapshot.teams.away?.team_name, canonicalTeam?.team_name)} />}
       <LiveMatchStructuredData
         matchId={matchId}
         clear={matchSchemaError}
         graph={schemaMatchesRoute ? matchSchema.graph : null}
-        matchUrl={schemaMatchesRoute ? matchSchema.matchUrl : null}
+        matchUrl={schemaMatchesRoute ? matchSchema.matchUrl : canonicalUrl}
       />
       <Breadcrumbs />
       {/* Header Ad */}
@@ -816,7 +825,7 @@ export default function MatchLive() {
                     {creatorReview.reports.length === 0 && creatorReview.drafts.length === 0 && <p>No affected reports found.</p>}
                     {creatorReview.reports.map((report) => (
                       <p key={`report:${report.team_slug}`}>
-                        <Link to={`/${report.team_slug}/match/${report.match_id}/report`}>{report.headline || `${report.team_slug} report`}</Link>
+                        <Link to={getMatchUrl(report.match_id, report.team_slug, 'report')}>{report.headline || `${report.team_slug} report`}</Link>
                       </p>
                     ))}
                     {creatorReview.drafts.map((draft) => <p key={`draft:${draft.team_slug}`}>Draft to review: {draft.headline || draft.team_slug}</p>)}

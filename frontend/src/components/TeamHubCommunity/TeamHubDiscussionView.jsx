@@ -15,6 +15,8 @@ import {
   voteDiscussion,
 } from '../../api/community';
 import { COMMUNITY_LIMITS } from '../../constants/communityLimits';
+import PageMetadata from '../PageMetadata';
+import { discussionMetadata } from '../../utils/pageMetadata.mjs';
 import './TeamHubCommunity.css';
 
 const REPORT_REASONS = [
@@ -32,7 +34,7 @@ const REPORT_REASONS = [
 
 const MAX_VISUAL_INDENT_LEVEL = 3;
 
-const TeamHubDiscussionView = ({ teamSlug, discussionId }) => {
+const TeamHubDiscussionView = ({ teamSlug, discussionId, teamName }) => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [discussion, setDiscussion] = useState(null);
@@ -388,6 +390,7 @@ const TeamHubDiscussionView = ({ teamSlug, discussionId }) => {
 
   return (
     <section className="team-hub-community-section discussion-view">
+      {teamName && <PageMetadata metadata={discussionMetadata(teamName, discussion.title)} />}
       <div className="community-header-row">
         <div>
           <h2>Community Discussion</h2>

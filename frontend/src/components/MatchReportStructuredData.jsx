@@ -1,4 +1,4 @@
-const SITE_URL = 'https://thereplay.app';
+import { SITE_URL, getAbsoluteMatchUrl } from '../utils/matchUrl.mjs';
 
 const toIsoDate = (value) => {
   if (!value) return undefined;
@@ -21,8 +21,8 @@ const MatchReportStructuredData = ({ data, teamSlug, matchId }) => {
     (report.match_id && String(report.match_id) !== String(matchId))
   )) return null;
 
-  const reportUrl = `${SITE_URL}/${encodeURIComponent(slug)}/match/${encodeURIComponent(matchId)}/report`;
-  const eventSlug = data.home_team_slug || slug;
+  const reportUrl = getAbsoluteMatchUrl(matchId, slug, 'report');
+  const eventSlug = data.home_team_supported === false ? (data.away_team_slug || slug) : (data.home_team_slug || slug);
   const organization = {
     '@id': `${SITE_URL}/#organization`,
     '@type': 'Organization',
@@ -69,7 +69,7 @@ const MatchReportStructuredData = ({ data, teamSlug, matchId }) => {
     },
     mainEntityOfPage: reportUrl,
     about: [
-      { '@id': `${SITE_URL}/${encodeURIComponent(eventSlug)}/match/${encodeURIComponent(matchId)}#event` },
+      { '@id': `${getAbsoluteMatchUrl(matchId, eventSlug)}#event` },
       { '@id': `${SITE_URL}/${encodeURIComponent(slug)}/` },
     ],
   };

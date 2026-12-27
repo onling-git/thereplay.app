@@ -1,4 +1,4 @@
-const SITE_URL = "https://thereplay.app";
+import { SITE_URL, getAbsoluteMatchUrl } from '../utils/matchUrl.mjs';
 const teamId = (slug) => `${SITE_URL}/${encodeURIComponent(slug)}/`;
 
 const buildNextMatchEvent = (team, match) => {
@@ -17,7 +17,7 @@ const buildNextMatchEvent = (team, match) => {
     ...(match.opponent_slug ? { "@id": teamId(match.opponent_slug) } : {}),
     name: match.opponent_name,
   };
-  const homeSlug = match.home_game ? team.slug : match.opponent_slug || team.slug;
+  const homeSlug = match.home_game || match.opponent_supported === false ? team.slug : match.opponent_slug || team.slug;
   const rawStatus = match._fullMatch?.match_status || match._fullMatch?.status || match.status;
   const status = String(rawStatus?.developer_name || rawStatus?.short_name || rawStatus?.state || rawStatus || "").toLowerCase();
   const eventStatus = {
@@ -35,7 +35,7 @@ const buildNextMatchEvent = (team, match) => {
 
   return {
     "@type": "SportsEvent",
-    "@id": `${SITE_URL}/${encodeURIComponent(homeSlug)}/match/${encodeURIComponent(match.match_id)}#event`,
+    "@id": `${getAbsoluteMatchUrl(match.match_id, homeSlug)}#event`,
     name: match.home_game
       ? `${team.name} vs ${match.opponent_name}`
       : `${match.opponent_name} vs ${team.name}`,

@@ -338,17 +338,42 @@ not empty successful sitemaps. Unknown child names return 404.
 - Teams: existing team hubs and folder news routes. Generic team `updatedAt`
   is deliberately not used because cache jobs bump it. Published story
   timestamps are used when available; otherwise hub `lastmod` is omitted.
-- Matches: stored fixtures only, once per canonical home-team URL, never `/live`
-  or an away-team duplicate. Before kickoff, use fixture creation time; at
+- Matches: stored fixtures only, once per canonical home-team `/live` URL.
+  When the home club is outside public coverage, use the supported away-team
+  `/live` URL instead, because the home route is unavailable. Before kickoff,
+  use fixture creation time; at
   kickoff use actual period start (scheduled kickoff if unavailable and past).
   After full-time use period end/final schema freeze time. Live sync `updatedAt`
   never changes sitemap freshness.
-- Reports: separate team perspectives, with headlines and public match
+- Reports: separate team-perspective `/report` URLs, with headlines and public match
   references, using real report creation/edit timestamps. Staging previews
   and unlinked reports are excluded.
 - Pages: `/` (guest homepage), `/news`, `/fixtures`, `/teams`, and the public policy pages.
   Static pages have no invented `lastmod`. Account/admin/subscription and
   personalized pages are excluded.
+
+The bare `/:teamSlug/match/:matchId` route is not a page. A Cloudflare
+redirect rule should issue a 301 to its `/live` equivalent; the React router
+also replaces it with `/live` for local development and bypassed requests.
+Live match canonicals use the same supported-team URL as the matches sitemap;
+reports use their own team-perspective URL. Both use `https://thereplay.app`.
+Pages Functions emit the canonical and `og:url` in initial match HTML; an
+unavailable report returns 404, while upstream failures return 503. React
+updates the tags during client-side navigation. The frontend and backend use
+separate URL helpers because their deployments have separate roots.
+
+Page titles and descriptions are generated in Pages Functions and updated by
+React on navigation. The homepage uses “The Replay | Your Football Team,
+Covered”; team hubs use “[Club] Hub | The Replay”; team news uses “[Club] News
+| The Replay”. Live titles name both participants and use the canonical
+team's name, including the supported-away exception. Reports use their
+headline and a description naming both teams, the score when available, and
+a complete summary sentence when it fits. League fixture pages use the league
+name; community and discussion pages use the team and, where available, the
+discussion title. Social previews use the shared Replay logo. Team metadata
+uses the public coverage endpoint; an unsupported team returns 404 and an
+unavailable endpoint returns 503 rather than indexing generic metadata.
+Google's displayed titles and snippets can still differ.
 
 The default 20-item general/team news responses persist only their newest
 genuinely dated visible item's timestamp in `NewsCollectionSnapshot`.

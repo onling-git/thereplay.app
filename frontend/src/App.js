@@ -32,6 +32,8 @@ import AttributionCopyrightPolicy from "./pages/AttributionCopyrightPolicy";
 import LegalLinks from "./components/LegalLinks/LegalLinks";
 import Admin from "./pages/Admin";
 import protectFooterFromAdSense from "./utils/adSenseFooterProtection";
+import BareMatchRedirect from "./components/BareMatchRedirect";
+import RouteMetadataCleanup from "./components/RouteMetadataCleanup";
 
 import "./App.css";
 
@@ -71,6 +73,7 @@ function AppContent() {
     <>
       <div style={getTestingModeStyles()}>
         <BrowserRouter>
+            <RouteMetadataCleanup />
             {/* <Routes>
               <Route path="/subscription/plans" element={<SubscriptionPlansPage />} />
               <Route path="/subscription/success" element={<SubscriptionSuccessPage />} />
@@ -108,6 +111,7 @@ function AppContent() {
               
               {/* Admin page - standalone without main layout */}
               <Route path="/admin" element={<Admin />} />
+              <Route path="/:teamSlug/match/:matchId" element={<BareMatchRedirect />} />
 
               {/* Routes WITH nav/footer */}
               <Route element={<MainLayout />}>
@@ -126,10 +130,6 @@ function AppContent() {
                 <Route path="/:teamSlug/news" element={<News />} />
                 <Route
                   path="/:teamSlug/match/:matchId/live"
-                  element={<MatchLive />}
-                />
-                <Route
-                  path="/:teamSlug/match/:matchId"
                   element={<MatchLive />}
                 />
                 <Route

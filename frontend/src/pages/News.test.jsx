@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { getNews, getNewsForLeague, getNewsForTeam, getNewsLeagues } from '../api';
+import { getNews, getNewsForLeague, getNewsForTeam, getNewsLeagues, getTeamCoverage } from '../api';
 import News, { NewsRoute } from './News';
 
 jest.mock('react-router-dom', () => {
@@ -15,6 +15,7 @@ jest.mock('../api', () => ({
   getNewsForLeague: jest.fn(),
   getNewsForTeam: jest.fn(),
   getNewsLeagues: jest.fn(),
+  getTeamCoverage: jest.fn(),
 }));
 jest.mock('../components/AdSense', () => ({ AdSenseAd: () => null }));
 
@@ -60,6 +61,9 @@ beforeEach(() => {
   getNewsForTeam.mockResolvedValue([]);
   getNewsForLeague.mockResolvedValue([]);
   getNewsLeagues.mockResolvedValue([{ id: 'premier-league', displayName: 'Premier League' }]);
+  getTeamCoverage.mockResolvedValue({ teams: [
+    { slug: 'arsenal', name: 'Arsenal' }, { slug: 'southampton', name: 'Southampton' },
+  ] });
 });
 
 test.each([{ response: [article] }, { response: { data: [article] } }, { response: { articles: [article] } }])(
@@ -69,6 +73,7 @@ test.each([{ response: [article] }, { response: { data: [article] } }, { respons
     renderNews('/arsenal/news');
 
     expect(await screen.findByText(article.title)).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Arsenal News | The Replay'));
     expect(getNewsForTeam).toHaveBeenCalledWith('arsenal');
     expect(schema().url).toBe('https://thereplay.app/arsenal/news');
     expect(schema().about['@id']).toBe('https://thereplay.app/arsenal/');

@@ -4,6 +4,10 @@ import { API_BASE } from '../api/base';
 import ReportContent from '../components/ReportContent';
 import Breadcrumbs from '../components/Breadcrumbs/Breadcrumbs';
 import MatchReportStructuredData from '../components/MatchReportStructuredData';
+import MatchPageMetadata from '../components/MatchPageMetadata';
+import PageMetadata from '../components/PageMetadata';
+import { reportMetadata } from '../utils/pageMetadata.mjs';
+import { getAbsoluteMatchUrl, getMatchUrl } from '../utils/matchUrl.mjs';
 import './css/MatchReport.css';
 
 async function fetchJSON(path) {
@@ -32,6 +36,19 @@ export default function MatchReport() {
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadedRoute, setLoadedRoute] = useState(null);
+
+  useEffect(() => {
+    const canonical = document.querySelector('link[data-report-match-canonical]');
+    const openGraph = document.querySelector('meta[data-report-match-og]');
+    if (canonical && canonical.href !== getAbsoluteMatchUrl(matchId, teamSlug.toLowerCase(), 'report')) {
+      canonical.remove();
+      openGraph?.remove();
+    }
+    return () => {
+      canonical?.remove();
+      openGraph?.remove();
+    };
+  }, [teamSlug, matchId]);
 
   useEffect(() => {
     let alive = true;
@@ -65,7 +82,7 @@ export default function MatchReport() {
         <p>Report not available yet or failed to load.</p>
         <p style={{ color: '#a00' }}><small>{err}</small></p>
         <p>
-          <Link to={`/${teamSlug}/match/${matchId}/live`}>Back to match</Link>{' • '}
+          <Link to={getMatchUrl(matchId, teamSlug)}>Back to match</Link>{' • '}
           <Link to={`/${teamSlug}`}>Back to team overview</Link>
         </p>
       </div>
@@ -90,7 +107,11 @@ export default function MatchReport() {
   return (
     <div className="match-report-page">
       {loadedRoute?.teamSlug === teamSlug && loadedRoute?.matchId === matchId && (
-        <MatchReportStructuredData data={data} teamSlug={teamSlug} matchId={matchId} />
+        <>
+          <PageMetadata key={`${teamSlug}:${matchId}`} metadata={reportMetadata(data)} />
+          <MatchPageMetadata url={getAbsoluteMatchUrl(matchId, teamSlug.toLowerCase(), 'report')} />
+          <MatchReportStructuredData data={data} teamSlug={teamSlug} matchId={matchId} />
+        </>
       )}
       <Breadcrumbs />
       <div className="match-report-content">
@@ -131,7 +152,7 @@ export default function MatchReport() {
         <ReportContent report={data?.report} />
 
         <nav className="report-navigation">
-          <Link to={`/${teamSlug}/match/${matchId}/live`}>Back to match</Link>
+          <Link to={getMatchUrl(matchId, teamSlug)}>Back to match</Link>
           {' • '}
           <Link to={`/${teamSlug}`}>Back to team overview</Link>
         </nav>

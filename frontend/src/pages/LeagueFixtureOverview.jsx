@@ -5,6 +5,8 @@ import Header from "../components/Header/Header";
 import FooterNav from "../components/FooterNav/FooterNav";
 import FavoriteButton from "../components/Favorites/FavoriteButton";
 import { AdSenseAd, PremiumBanner } from "../components/AdSense";
+import PageMetadata from "../components/PageMetadata";
+import { leagueMetadata } from "../utils/pageMetadata.mjs";
 import "./css/leagueFixtures.css";
 
 const LeagueFixtureOverview = () => {
@@ -118,6 +120,7 @@ const LeagueFixtureOverview = () => {
   if (loading) {
     return (
       <div>
+        <PageMetadata key={leagueId} metadata={leagueMetadata(getLeagueName())} />
         <Header />
         <div className="league-fixtures-loading">Loading fixtures...</div>
         <FooterNav />

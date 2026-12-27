@@ -1,3 +1,4 @@
+import { getMatchUrl } from '../../utils/matchUrl.mjs';
 // src/components/MatchInfoCard/MatchInfoCard.jsx
 import { Link as RouterLink } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -133,11 +134,11 @@ const MatchInfoCard = ({
           </div>
           <div className="match-info-team-name">
             {matchInfo.home_game ? (
-              <Link to={`/${teamSlug}/match/${matchId}/live`} className="team-name-link">
+              <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
                 <p>{teamName}</p>
               </Link>
             ) : (
-              <Link to={`/${opponentSlug}/match/${matchId}/live`} className="team-name-link">
+              <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
                 <p>{matchInfo.opponent_name}</p>
               </Link>
             )}
@@ -178,11 +179,11 @@ const MatchInfoCard = ({
           </div>
           <div className="match-info-team-name">
             {matchInfo.home_game ? (
-              <Link to={`/${opponentSlug}/match/${matchId}/live`} className="team-name-link">
+              <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
                 <p>{matchInfo.opponent_name}</p>
               </Link>
             ) : (
-              <Link to={`/${teamSlug}/match/${matchId}/live`} className="team-name-link">
+              <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
                 <p>{teamName}</p>
               </Link>
             )}
@@ -223,11 +224,11 @@ const MatchInfoCard = ({
                   <img className="scorecard-team-logo" src={matchInfo.opponent_logo} alt="" />
                 )}
                 {matchInfo.home_game ? (
-                  <Link to={`/${teamSlug}/match/${matchId}/live`} className="team-name-link">
+                  <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
                     <p>{teamName}</p>
                   </Link>
                 ) : (
-                  <Link to={`/${opponentSlug}/match/${matchId}/live`} className="team-name-link">
+                  <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
                     <p>{matchInfo.opponent_name}</p>
                   </Link>
                 )}
@@ -240,11 +241,11 @@ const MatchInfoCard = ({
                   <img className="scorecard-team-logo" src={matchInfo.team_logo} alt="" />
                 )}
                 {matchInfo.home_game ? (
-                  <Link to={`/${opponentSlug}/match/${matchId}/live`} className="team-name-link">
+                  <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
                     <p>{matchInfo.opponent_name}</p>
                   </Link>
                 ) : (
-                  <Link to={`/${teamSlug}/match/${matchId}/live`} className="team-name-link">
+                  <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
                     <p>{teamName}</p>
                   </Link>
                 )}
@@ -324,13 +325,13 @@ const MatchInfoCard = ({
           {showLinks && matchInfo.match_id && (
             <div className="match-links">
 
-              <Link to={`/${teamSlug}/match/${matchInfo.match_id}/live`}>
+              <Link to={getMatchUrl(matchInfo.match_id, teamSlug)}>
                 Live updates
               </Link>
               {isLastMatch && (
                 <>
                   <span className="separator"> • </span>
-                  <Link to={`/${teamSlug}/match/${matchInfo.match_id}/report`}>
+                  <Link to={getMatchUrl(matchInfo.match_id, teamSlug, 'report')}>
                     Match report
                   </Link>
                 </>

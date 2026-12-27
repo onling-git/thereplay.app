@@ -1,3 +1,4 @@
+import { getMatchUrl } from '../utils/matchUrl.mjs';
 import React, { useState, useEffect, useRef } from "react";
 import Link from "../components/SupportedLink";
 import {
@@ -930,7 +931,7 @@ const Fixtures = () => {
                                               <div className="fixture-team-name">
                                                 <Link
                                                   supported={match.teams?.home?.supported}
-                                                  to={`/${toPublicTeamSlug(match.teams?.home?.team_slug, match.teams?.home?.team_name)}/match/${match.match_id}/live`}
+                                                  to={getMatchUrl(match.match_id, toPublicTeamSlug(match.teams?.home?.team_slug, match.teams?.home?.team_name))}
                                                   className="team-name-link"
                                                 >
                                                   {match.teams?.home?.logo && (
@@ -953,7 +954,7 @@ const Fixtures = () => {
                                               <div className="fixture-team-name">
                                                 <Link
                                                   supported={match.teams?.away?.supported}
-                                                  to={`/${toPublicTeamSlug(match.teams?.away?.team_slug, match.teams?.away?.team_name)}/match/${match.match_id}/live`}
+                                                  to={getMatchUrl(match.match_id, toPublicTeamSlug(match.teams?.away?.team_slug, match.teams?.away?.team_name))}
                                                   className="team-name-link"
                                                 >
                                                   {match.teams?.away?.logo && (

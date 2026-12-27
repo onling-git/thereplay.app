@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { getNews, getNewsForLeague, getNewsForTeam, getNewsLeagues } from "../api";
+import { getNews, getNewsForLeague, getNewsForTeam, getNewsLeagues, getTeamCoverage } from "../api";
 import { AdSenseAd } from "../components/AdSense";
 import htmlToPlainText from "../utils/htmlToPlainText";
 import { legacyTeamNewsPath } from "../utils/teamNewsUrl.mjs";
 import { normalizeNewsCollection, newsPageUrl } from "../utils/newsCollection.mjs";
 import NewsStructuredData from "../components/NewsStructuredData";
+import PageMetadata from "../components/PageMetadata";
+import { teamMetadata } from "../utils/pageMetadata.mjs";
+import { samePublicTeamSlug } from "../utils/teamSlug";
 import "./css/news.css";
 
 export function NewsRoute() {
@@ -39,6 +42,21 @@ const News = () => {
   const [selectedLeague, setSelectedLeague] = useState("all");
   const [loading, setLoading] = useState(!initialCollection);
   const [error, setError] = useState(null);
+  const [metadataTeam, setMetadataTeam] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setMetadataTeam(null);
+    if (teamSlug) {
+      Promise.resolve().then(() => getTeamCoverage()).then(coverage => {
+        if (!Array.isArray(coverage?.teams)) throw new Error('Invalid public team coverage response');
+        const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamSlug, item.name));
+        if (!team?.name) throw new Error(`Team not found in public coverage: ${teamSlug}`);
+        if (active) setMetadataTeam({ slug: teamSlug, name: team.name });
+      }).catch(error => console.error("Error loading team news metadata:", error));
+    }
+    return () => { active = false; };
+  }, [teamSlug]);
 
   useEffect(() => {
     document.getElementById('news-initial-data')?.remove();
@@ -136,6 +154,7 @@ const News = () => {
 
   return (
     <div>
+      {metadataTeam?.slug === teamSlug && <PageMetadata key={teamSlug} metadata={teamMetadata(metadataTeam.name, 'news')} />}
       <NewsStructuredData
         teamSlug={teamSlug}
         collection={!error && loadedKey === `${teamSlug || ''}:${selectedLeague}` ? collection : null}

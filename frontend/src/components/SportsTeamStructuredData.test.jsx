@@ -97,7 +97,7 @@ test('describes the next card using home/away ordering and the actual kickoff', 
   const { container } = render(<SportsTeamStructuredData team={team} nextMatch={nextMatch} />);
   expect(readEvent(container)).toEqual({
     '@type': 'SportsEvent',
-    '@id': 'https://thereplay.app/southampton/match/19729071#event',
+    '@id': 'https://thereplay.app/southampton/match/19729071/live#event',
     name: 'Southampton FC vs Norwich',
     startDate: '2026-10-24T14:00:00.000Z',
     eventStatus: 'https://schema.org/EventScheduled',

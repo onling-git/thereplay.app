@@ -16,6 +16,8 @@ import { TeamHubCommunitySection } from "../components/TeamHubCommunity";
 import TeamSeasonStatistics from "../components/TeamSeasonStatistics/TeamSeasonStatistics";
 import TeamPreferenceButtons from "../components/TeamSelection/TeamPreferenceButtons";
 import SportsTeamStructuredData from "../components/SportsTeamStructuredData";
+import PageMetadata from "../components/PageMetadata";
+import { teamMetadata } from "../utils/pageMetadata.mjs";
 import { samePublicTeamSlug } from "../utils/teamSlug";
 
 
@@ -541,7 +543,10 @@ const TeamOverview = ({ initialHub = null }) => {
   return (
     <div className="team-overview">
       {!loadingTeam && team?.slug === teamSlug.toLowerCase() && (
-        <SportsTeamStructuredData team={team} nextMatch={nextMatch} />
+        <>
+          <PageMetadata key={`metadata:${teamSlug}`} metadata={teamMetadata(team?.name)} />
+          <SportsTeamStructuredData team={team} nextMatch={nextMatch} />
+        </>
       )}
       {/* Header Ad */}
       <AdSenseAd

@@ -1,3 +1,4 @@
+import { getMatchUrl } from '../utils/matchUrl.mjs';
 // src/pages/FollowedFixtures.jsx
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
@@ -458,7 +459,7 @@ const FollowedFixtures = () => {
                                     {logo && <img className="followed-fixtures-team-logo" src={logo} alt="" />}
                                     {team?.team_slug && team?.supported !== false ? (
                                       <a className="followed-fixtures-team-link"
-                                        href={`/${toPublicTeamSlug(team.team_slug, name)}/match/${match.match_id}/live`}>{name}</a>
+                                        href={getMatchUrl(match.match_id, toPublicTeamSlug(team.team_slug, name))}>{name}</a>
                                     ) : <span>{name}</span>}
                                     {hasScore && status && status !== "NS" && (
                                       <span className="followed-fixtures-team-score">{match.score[side]}</span>
@@ -482,7 +483,7 @@ const FollowedFixtures = () => {
                             {/* <span>{status || (isUpcoming(startingAt) ? "Upcoming" : "Past fixture")}</span> */}
                             {completed && reportTeam && (
                               <a className="followed-fixtures-report-link"
-                                href={`/${toPublicTeamSlug(reportTeam.team_slug, reportTeam.team_name)}/match/${match.match_id}/report`}>Match report</a>
+                                href={getMatchUrl(match.match_id, toPublicTeamSlug(reportTeam.team_slug, reportTeam.team_name), 'report')}>Match report</a>
                             )}
                             {completed && !reportTeam && <span>Report not available yet</span>}
                           </div>

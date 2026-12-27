@@ -1,17 +1,21 @@
 import { useEffect } from 'react';
+import MatchPageMetadata from './MatchPageMetadata';
 
 export default function LiveMatchStructuredData({ graph, matchUrl, matchId, clear = false }) {
   useEffect(() => {
     const existing = document.getElementById('live-match-structured-data');
     const existingCanonical = document.querySelector('link[data-live-match-canonical]');
+    const existingOg = document.querySelector('meta[data-live-match-og]');
     if (!graph && !clear && existing?.getAttribute('data-match-id') === String(matchId)) {
       return () => {
         existing.remove();
         existingCanonical?.remove();
+        existingOg?.remove();
       };
     }
     if (existing) existing.remove();
     existingCanonical?.remove();
+    existingOg?.remove();
     if (!graph || !matchUrl) return;
 
     const script = document.createElement('script');
@@ -21,17 +25,10 @@ export default function LiveMatchStructuredData({ graph, matchUrl, matchId, clea
     script.textContent = JSON.stringify(graph).replace(/</g, '\\u003c');
     document.head.appendChild(script);
 
-    const canonical = document.createElement('link');
-    canonical.rel = 'canonical';
-    canonical.href = matchUrl;
-    canonical.setAttribute('data-live-match-canonical', '');
-    document.head.appendChild(canonical);
-
     return () => {
       script.remove();
-      canonical.remove();
     };
   }, [graph, matchUrl, matchId, clear]);
 
-  return null;
+  return <MatchPageMetadata url={matchUrl} />;
 }

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { removeFavoriteMatch } from '../../api/favorites';
 import { formatDate, formatTime } from '../../utils/dateUtils';
+import { getMatchUrl } from '../../utils/matchUrl.mjs';
 import './FavoriteMatchCard.css';
 
 const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
@@ -25,10 +26,14 @@ const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
   };
 
   const handleCardClick = () => {
-    // Navigate to match details page
-    const homeSlug = match.match_info?.home_team?.team_slug || 'unknown';
-    const awaySlug = match.match_info?.away_team?.team_slug || 'unknown';
-    window.location.href = `/match/${match.match_id}?teams=${homeSlug}-vs-${awaySlug}`;
+    const home = match.match_info?.home_team;
+    const away = match.match_info?.away_team;
+    const team = [home, away].find(candidate => candidate?.supported !== false && candidate?.team_slug);
+    if (!team || !match.match_id) {
+      console.error('Cannot open favorite match without a supported team and match ID', match.match_id);
+      return;
+    }
+    window.location.href = getMatchUrl(match.match_id, team.team_slug);
   };
 
   const getSourceIcon = (source) => {

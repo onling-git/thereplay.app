@@ -1,3 +1,4 @@
+import { getMatchUrl } from '../../utils/matchUrl.mjs';
 import React from "react";
 import Link from "../SupportedLink";
 import FavoriteButton from "../Favorites/FavoriteButton";
@@ -88,7 +89,7 @@ const LiveScoreCards = ({ matches }) => {
                   {m.home_logo && (
                     <img className="" src={m.home_logo} alt={`${m.home_team} badge`} />
                   )}
-                  <Link supported={m.home_team_supported} to={`/${m.home_team_slug}/match/${m.id}/live`} className="team-name-link">
+                  <Link supported={m.home_team_supported} to={getMatchUrl(m.id, m.home_team_slug)} className="team-name-link">
                     <p>{m.home_team}</p>
                   </Link>
                 </div>
@@ -96,7 +97,7 @@ const LiveScoreCards = ({ matches }) => {
                   {m.away_logo && (
                     <img className="" src={m.away_logo} alt={`${m.away_team} badge`} />
                   )}
-                  <Link supported={m.away_team_supported} to={`/${m.away_team_slug}/match/${m.id}/live`} className="team-name-link">
+                  <Link supported={m.away_team_supported} to={getMatchUrl(m.id, m.away_team_slug)} className="team-name-link">
                     <p>{m.away_team}</p>
                   </Link>
                 </div>
