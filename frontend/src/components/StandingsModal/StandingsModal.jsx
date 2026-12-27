@@ -1,17 +1,48 @@
 // src/components/StandingsModal/StandingsModal.jsx
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './StandingsModal.css';
 
 const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const previous = document.activeElement;
+    closeRef.current?.focus();
+    const handleKey = (event) => {
+      if (event.key === 'Escape') onCloseRef.current();
+      if (event.key === 'Tab') {
+        const dialog = closeRef.current?.closest('[role="dialog"]');
+        const focusable = dialog?.querySelectorAll('button, [tabindex="0"]');
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      previous?.focus();
+    };
+  }, [isOpen]);
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="standings-modal-overlay" onClick={onClose}>
-      <div className="standings-modal-content card" onClick={(e) => e.stopPropagation()}>
+      <div className="standings-modal-content card" role="dialog" aria-modal="true" aria-labelledby="standings-modal-title" onClick={(e) => e.stopPropagation()}>
         <div className="standings-modal-header">
-          <h2 className="accent-heading">Full League Standings</h2>
-          <button className="modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <h2 id="standings-modal-title" className="accent-heading">Full League Standings</h2>
+          <button ref={closeRef} type="button" className="modal-close-btn" onClick={onClose} aria-label="Close modal">
             <X size={24} />
           </button>
         </div>
@@ -20,7 +51,7 @@ const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
           {standings.map((standing) => (
             <div key={standing._id} className="modal-standings-table-container">
               <h3 className="accent-heading">{standing.league_name} - {standing.season_name}</h3>
-              <div className="modal-table-wrapper">
+              <div className="modal-table-wrapper" tabIndex={0} role="region" aria-label={`${standing.league_name} standings`}>
                 <table className="modal-standings-table">
                   <thead>
                     <tr>
@@ -81,7 +112,8 @@ const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

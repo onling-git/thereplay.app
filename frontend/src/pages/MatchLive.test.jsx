@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useParams } from 'react-router-dom';
 import useSSE from '../hooks/useSSE';
-import { getMatch, getTeamSnapshot, getMatchSchema } from '../api';
+import { getMatch, getTeamSnapshot, getMatchSchema, getLeagueStandings } from '../api';
 import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview, getEditableCreatorComments, editCreatorComment } from '../api/creator';
 import { useAuth } from '../contexts/AuthContext';
 import MatchLive from './MatchLive';
@@ -113,6 +113,100 @@ test('does not offer editing when a report or draft already exists', async () =>
   expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument();
 });
 
+test('displays the match cards in mobile reading order and defaults to the away team for its page', async () => {
+  useParams.mockReturnValue({ teamSlug: 'portsmouth', matchId: '19729063' });
+  const { rerender } = render(<MatchLive />);
+  const lineup = await screen.findByRole('region', { name: 'Lineups' });
+  const cards = [...lineup.parentElement.children].map(element => element.querySelector('h2')?.textContent);
+  expect(cards).toEqual(['Commentary', 'Key Events', 'Lineups', 'Stats', 'Live Table']);
+  expect(screen.getByRole('region', { name: 'Match commentary updates' })).toHaveAttribute('tabindex', '0');
+  for (const name of ['Key Events', 'Lineups', 'Stats', 'Live Table']) {
+    const button = screen.getByRole('button', { name: `Collapse ${name}`, hidden: true });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: `Expand ${name}`, hidden: true })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: `Expand ${name}`, hidden: true }));
+  }
+  await waitFor(() => expect(within(lineup).getByRole('button', { name: 'Portsmouth' })).toHaveAttribute('aria-pressed', 'true'));
+  fireEvent.click(within(lineup).getByRole('button', { name: 'Southampton' }));
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+  useSSE.mockReturnValue({ data: { match_id: match.match_id, score: { home: 1, away: 0 } }, status: 'open' });
+  rerender(<MatchLive />);
+  await waitFor(() => expect(screen.getByText('1:0')).toBeInTheDocument());
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('shows four match stats and the full comparison in a live-updating modal', async () => {
+  const liveMatch = {
+    ...match,
+    match_status: { short_name: '1H' },
+    statistics: {
+      home: [
+        { type: 'Possession %', value: 55 }, { type: 'Shots Total', value: 8 },
+        { type: 'Dangerous Attacks', value: 12 }, { type: 'Big Chances Created', value: 2 },
+        { type: 'Interceptions', value: 4 },
+      ],
+      away: [{ type: 'Possession %', value: 45 }, { type: 'Shots Total', value: 6 }],
+    },
+  };
+  getMatch.mockResolvedValue(liveMatch);
+  const { rerender } = render(<MatchLive />);
+  const stats = await screen.findByRole('region', { name: 'Stats' });
+  expect(within(stats).getByText('Possession')).toBeInTheDocument();
+  expect(within(stats).getByText('Total shots')).toBeInTheDocument();
+  expect(within(stats).getByText('Dangerous attacks')).toBeInTheDocument();
+  expect(within(stats).getByText('Big chances created')).toBeInTheDocument();
+  expect(within(stats).queryByText('Interceptions')).not.toBeInTheDocument();
+  expect(within(stats).getAllByText('—')).toHaveLength(2);
+  const open = within(stats).getByRole('button', { name: 'View all statistics' });
+  open.focus();
+  fireEvent.click(open);
+  const dialog = screen.getByRole('dialog', { name: 'All Match Statistics' });
+  expect(within(dialog).getByText('Interceptions')).toBeInTheDocument();
+  useSSE.mockReturnValue({ data: { match_id: match.match_id, statistics: { ...liveMatch.statistics, home: [{ type: 'Shots Total', value: 9 }] } }, status: 'open' });
+  rerender(<MatchLive />);
+  await waitFor(() => expect(within(dialog).getByText('9')).toBeInTheDocument());
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(open).toHaveFocus();
+});
+
+test('shows the page team table snippet and opens the full table', async () => {
+  getMatch.mockResolvedValue({
+    ...match,
+    match_info: { ...match.match_info, league: { id: 8 } },
+    teams: {
+      home: { ...match.teams.home, team_id: 1 },
+      away: { ...match.teams.away, team_id: 2 },
+    },
+  });
+  const table = ['First', 'Southampton', 'Third', 'Fourth'].map((team_name, index) => ({
+    participant_id: index + 10, team_name, position: index + 1, played: 8, goal_difference: 0, points: 10,
+  }));
+  table[1].participant_id = 1;
+  getLeagueStandings.mockResolvedValue({ ok: true, data: { _id: 'league', league_name: 'League', table } });
+  render(<MatchLive />);
+  const panel = await screen.findByRole('region', { name: 'Live Table' });
+  await within(panel).findByText('First');
+  expect(within(panel).getByText('Third')).toBeInTheDocument();
+  expect(within(panel).queryByText('Fourth')).not.toBeInTheDocument();
+  const open = within(panel).getByRole('button', { name: 'View full table' });
+  open.focus();
+  fireEvent.click(open);
+  const dialog = screen.getByRole('dialog', { name: 'Full League Standings' });
+  expect(within(dialog).getByText('Fourth')).toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(open).toHaveFocus();
+});
+
+test('defaults to the home lineup when the page team is not in the match', async () => {
+  useParams.mockReturnValue({ teamSlug: 'unknown', matchId: '19729063' });
+  render(<MatchLive />);
+  const lineup = await screen.findByRole('region', { name: 'Lineups' });
+  expect(within(lineup).getByRole('button', { name: 'Southampton' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('renders the backend canonical graph and refreshes it when SSE changes the match', async () => {
   const { rerender, unmount } = render(<MatchLive />);
   await waitFor(() => expect(script()).not.toBeNull());
@@ -209,7 +303,7 @@ test('uses the report score card while retaining live scores, status and team ev
   expect(within(card).queryByText('1:0')).not.toBeInTheDocument();
 });
 
-test('merges goal commentary and highlights second-yellow dismissals across tabs', async () => {
+test('merges goal commentary and shows key events in a separate card', async () => {
   getMatch.mockResolvedValue({
     ...match,
     events: [
@@ -239,11 +333,56 @@ test('merges goal commentary and highlights second-yellow dismissals across tabs
   expect(within(dismissalComment).getByText('RED CARD')).toBeInTheDocument();
   expect(dismissalComment).toHaveTextContent('Cameron Bragg receives a second yellow card.');
   expect(dismissalComment).not.toHaveTextContent('YELLOWREDCARD');
-  expect(screen.getAllByText('Cameron Bragg')).toHaveLength(2);
-  expect(screen.getByText('🟥')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('Key Events'));
-  expect(screen.getAllByText('Cameron Bragg')).toHaveLength(3);
-  expect(screen.getAllByText('🟥')).toHaveLength(2);
+  const eventsCard = screen.getByRole('region', { name: 'Key Events' });
+  expect(within(eventsCard).getByRole('region', { name: 'Key event updates' })).toHaveAttribute('tabindex', '0');
+  expect(within(eventsCard).getAllByText('Cameron Bragg')).toHaveLength(2);
+  expect(within(eventsCard).getByText('🟥')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Commentary' })).toContainElement(goalComment);
+});
+
+test('previews two players in each lineup list and expands both without changing the formation', async () => {
+  getMatch.mockResolvedValue({
+    ...match,
+    lineup: {
+      home: [
+        { player_id: 1, player_name: 'Starter One', formation_field: '2:1' },
+        { player_id: 2, player_name: 'Starter Two', formation_field: '3:1' },
+        { player_id: 3, player_name: 'Starter Three', formation_field: '4:1' },
+        { player_id: 4, player_name: 'Reserve One' },
+        { player_id: 5, player_name: 'Reserve Two' },
+        { player_id: 6, player_name: 'Reserve Three' },
+      ],
+      away: [{ player_id: 7, player_name: 'Away Starter', formation_field: '2:1' }],
+    },
+  });
+  const { rerender } = render(<MatchLive />);
+  const squad = await screen.findByRole('region', { name: 'Starting XI' });
+  await waitFor(() => expect(script()).not.toBeNull());
+  const bench = screen.getByRole('region', { name: 'Bench' });
+  expect(within(squad).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(bench).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(squad).queryByText('Starter Three')).not.toBeInTheDocument();
+  expect(within(bench).queryByText('Reserve Three')).not.toBeInTheDocument();
+  expect(document.querySelectorAll('.football-pitch .formation-player')).toHaveLength(3);
+
+  const show = screen.getByRole('button', { name: 'Show all players' });
+  expect(show).toHaveAttribute('aria-expanded', 'false');
+  show.focus();
+  fireEvent.click(show);
+  expect(within(squad).getAllByRole('listitem')).toHaveLength(3);
+  expect(within(bench).getAllByRole('listitem')).toHaveLength(3);
+  expect(within(bench).getByText('Reserve Three')).toBeInTheDocument();
+  expect(show).toHaveAttribute('aria-expanded', 'true');
+  useSSE.mockReturnValue({ data: { match_id: match.match_id, score: { home: 1, away: 0 } }, status: 'open' });
+  await act(async () => { rerender(<MatchLive />); });
+  expect(screen.getByRole('button', { name: 'Show fewer players' })).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(show);
+  expect(within(squad).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(bench).getAllByRole('listitem')).toHaveLength(2);
+  expect(show).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: 'Portsmouth' }));
+  expect(screen.queryByRole('button', { name: 'Show all players' })).not.toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Bench' })).toHaveTextContent('No bench players available');
 });
 
 test('shows counted pitch badges, replaces yellow with red on live updates, and leaves the bench unchanged', async () => {
@@ -273,7 +412,7 @@ test('shows counted pitch badges, replaces yellow with red on live updates, and 
   });
   const { rerender } = render(<MatchLive />);
   await screen.findByText('Commentary');
-  fireEvent.click(screen.getByText('Lineups'));
+  expect(screen.getByRole('region', { name: 'Lineups' })).toBeInTheDocument();
   expect(screen.getAllByRole('img', { name: '2 goals' })).toHaveLength(1);
   expect(screen.getByRole('img', { name: '2 goals' })).toHaveTextContent('2');
   expect(screen.getAllByRole('img', { name: '2 assists' })).toHaveLength(1);
