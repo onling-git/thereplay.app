@@ -60,6 +60,17 @@ test('uses the configured Pages API base for server requests', async () => {
   assert.equal(fetchSchema.mock.calls[0].arguments[0], 'https://api.example.com/api/southampton/match/19729063/schema');
 });
 
+test('uses the environment-specific API override for live metadata', async () => {
+  const ctx = context('/southampton/match/19729063/live');
+  ctx.env = { API_BASE: 'https://fallback.example', PRODUCTION_API_BASE: 'https://production.example', STAGING_API_BASE: 'https://staging.example' };
+  const fetchSchema = mock.fn(async () => Response.json({ graph, matchUrl }));
+  await renderLiveMatchHtml(ctx, fetchSchema);
+  assert.match(fetchSchema.mock.calls[0].arguments[0], /^https:\/\/production\.example\//);
+  ctx.request = new Request('https://preview.pages.dev/southampton/match/19729063/live');
+  await renderLiveMatchHtml(ctx, fetchSchema);
+  assert.match(fetchSchema.mock.calls[1].arguments[0], /^https:\/\/staging\.example\//);
+});
+
 test('missing matches and server failures are not returned as successful match pages', async (t) => {
   t.mock.method(console, 'error', () => {});
   for (const [upstream, expected] of [[404, 404], [500, 503]]) {

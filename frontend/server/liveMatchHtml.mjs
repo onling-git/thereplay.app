@@ -1,5 +1,6 @@
 import { liveMetadata } from '../src/utils/pageMetadata.mjs';
 import { injectPageMetadata } from './metadataHtml.mjs';
+import { pagesApiBase } from './pagesApiBase.mjs';
 
 export async function renderLiveMatchHtml({ request, env, next }, fetchSchema = fetch) {
   const url = new URL(request.url);
@@ -10,10 +11,7 @@ export async function renderLiveMatchHtml({ request, env, next }, fetchSchema = 
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
 
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
-  const apiBase = (!production && env.STAGING_API_BASE) || env.API_BASE || env.REACT_APP_API_BASE || (
-    production ? 'https://virtuous-exploration-production.up.railway.app'
-      : 'https://virtuous-exploration-staging.up.railway.app'
-  );
+  const apiBase = pagesApiBase(env, production);
   try {
     const schemaResponse = await fetchSchema(
       `${apiBase.replace(/\/$/, '')}/api/${encodeURIComponent(route[1])}/match/${route[2]}/schema`,

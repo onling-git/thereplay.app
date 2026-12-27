@@ -1,3 +1,5 @@
+import { pagesApiBase } from './pagesApiBase.mjs';
+
 export async function serveSitemap({ request, env, next }, fetchSitemap = fetch) {
   const url = new URL(request.url);
   const isSitemap = url.pathname === '/sitemap.xml'
@@ -8,9 +10,7 @@ export async function serveSitemap({ request, env, next }, fetchSitemap = fetch)
     return new Response('Unknown sitemap', { status: 404 });
   }
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
-  const apiBase = env.API_BASE || env.REACT_APP_API_BASE || (production
-    ? 'https://virtuous-exploration-production.up.railway.app'
-    : 'https://virtuous-exploration-staging.up.railway.app');
+  const apiBase = pagesApiBase(env, production);
   try {
     const response = await fetchSitemap(`${apiBase.replace(/\/$/, '')}/api${url.pathname}`, {
       headers: { Accept: 'application/xml' }, signal: AbortSignal.timeout(10000)

@@ -32,6 +32,24 @@ test('HEAD returns no body, configured API bases work and previews stay noindex'
   assert.equal(response.headers.get('x-robots-tag'), 'noindex');
 });
 
+test('environment-specific API bases take priority for sitemap requests', async () => {
+  const env = {
+    PRODUCTION_API_BASE: 'https://production-api.example',
+    STAGING_API_BASE: 'https://staging-api.example',
+    API_BASE: 'https://fallback-api.example',
+  };
+  for (const [hostname, base] of [
+    ['thereplay.app', env.PRODUCTION_API_BASE],
+    ['preview.pages.dev', env.STAGING_API_BASE],
+  ]) {
+    const response = await serveSitemap(context('/sitemaps/matches.xml', 'GET', hostname, env), async url => {
+      assert.equal(url, `${base}/api/sitemaps/matches.xml`);
+      return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
+    });
+    assert.equal(response.status, 200);
+  }
+});
+
 test('unknown names return 404 without fetching, unrelated and write requests pass through', async () => {
   const never = () => { throw new Error('Should not fetch'); };
   assert.equal((await serveSitemap(context('/sitemaps/unknown.xml'), never)).status, 404);

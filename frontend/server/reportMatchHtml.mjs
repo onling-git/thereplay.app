@@ -1,6 +1,7 @@
 import { getAbsoluteMatchUrl } from '../src/utils/matchUrl.mjs';
 import { reportMetadata } from '../src/utils/pageMetadata.mjs';
 import { injectPageMetadata } from './metadataHtml.mjs';
+import { pagesApiBase } from './pagesApiBase.mjs';
 
 export async function renderReportMatchHtml({ request, env, next }, fetchReport = fetch) {
   const url = new URL(request.url);
@@ -11,9 +12,7 @@ export async function renderReportMatchHtml({ request, env, next }, fetchReport 
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
 
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
-  const apiBase = (!production && env.STAGING_API_BASE) || env.API_BASE || env.REACT_APP_API_BASE || (production
-    ? 'https://virtuous-exploration-production.up.railway.app'
-    : 'https://virtuous-exploration-staging.up.railway.app');
+  const apiBase = pagesApiBase(env, production);
   try {
     const upstream = await fetchReport(
       `${apiBase.replace(/\/$/, '')}/api/${encodeURIComponent(route[1])}/match/${route[2]}/report`,

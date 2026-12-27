@@ -1,6 +1,7 @@
 import {
   NEWS_LIST_LIMIT, normalizeNewsCollection, buildNewsCollectionSchema, newsPageUrl, serializeNewsData,
 } from '../src/utils/newsCollection.mjs';
+import { pagesApiBase } from './pagesApiBase.mjs';
 
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -14,9 +15,7 @@ export async function renderNewsHtml({ request, env, next }, fetchNews = fetch) 
   const teamSlug = route[1] || null;
   const pageUrl = newsPageUrl(teamSlug);
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
-  const apiBase = env.API_BASE || env.REACT_APP_API_BASE || (production
-    ? 'https://virtuous-exploration-production.up.railway.app'
-    : 'https://virtuous-exploration-staging.up.railway.app');
+  const apiBase = pagesApiBase(env, production);
   try {
     const upstream = await fetchNews(
       `${apiBase.replace(/\/$/, '')}/api/news${teamSlug ? `/team/${encodeURIComponent(teamSlug)}` : ''}?limit=${NEWS_LIST_LIMIT}`,

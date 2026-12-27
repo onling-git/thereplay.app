@@ -1,5 +1,6 @@
 import { discussionMetadata, leagueMetadata, staticMetadata, teamMetadata } from '../src/utils/pageMetadata.mjs';
 import { samePublicTeamSlug } from '../src/utils/teamSlug.mjs';
+import { pagesApiBase } from './pagesApiBase.mjs';
 
 const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -28,9 +29,7 @@ export async function renderPageMetadata({ request, env, next }, fetchTeam = fet
   const response = await next();
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
-  const apiBase = (!production && env.STAGING_API_BASE) || env.API_BASE || env.REACT_APP_API_BASE || (production
-    ? 'https://virtuous-exploration-production.up.railway.app'
-    : 'https://virtuous-exploration-staging.up.railway.app');
+  const apiBase = pagesApiBase(env, production);
   if (leagueRoute) {
     try {
       const upstream = await fetchTeam(`${apiBase.replace(/\/$/, '')}/api/leagues`, {

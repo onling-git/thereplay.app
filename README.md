@@ -345,6 +345,11 @@ by `npm run build` into an ignored Functions build artifact; run
 `/sitemaps/matches.xml`, `/sitemaps/reports.xml` and `/sitemaps/pages.xml`.
 Cloudflare Pages Functions proxy these to matching `/api` backend routes.
 Deploy both backend and frontend Functions; static-only hosting is insufficient.
+The sitemap proxy and metadata/news renderers use `PRODUCTION_API_BASE` or
+`STAGING_API_BASE` for the corresponding environment when set, then `API_BASE`
+or `REACT_APP_API_BASE`, then the environment's default backend. The sitemap
+index and entries always contain production URLs, even when the XML is requested
+from a preview host.
 Responses have a 60-second cache TTL. Database/proxy failures return errors,
 not empty successful sitemaps. Unknown child names return 404.
 
