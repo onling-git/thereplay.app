@@ -7,6 +7,9 @@ import FavoriteButton from "../components/Favorites/FavoriteButton";
 import { AdSenseAd, PremiumBanner } from "../components/AdSense";
 import PageMetadata from "../components/PageMetadata";
 import { leagueMetadata } from "../utils/pageMetadata.mjs";
+import Link from "../components/SupportedLink";
+import { toPublicTeamSlug } from "../utils/teamSlug";
+import { getMatchUrl } from "../utils/matchUrl.mjs";
 import "./css/leagueFixtures.css";
 
 const LeagueFixtureOverview = () => {
@@ -191,9 +194,10 @@ const LeagueFixtureOverview = () => {
                   
                   <div className="fixture-teams">
                     <div className="home-team">
-                      <span className="team-name">
+                      <Link className="team-name" supported={match.teams?.home?.supported === true && !!match.teams?.home?.team_slug}
+                        to={`/${toPublicTeamSlug(match.teams?.home?.team_slug, match.teams?.home?.team_name)}`}>
                         {match.teams?.home?.team_name || 'Home Team'}
-                      </span>
+                      </Link>
                     </div>
                     
                     <div className="fixture-score">
@@ -206,13 +210,18 @@ const LeagueFixtureOverview = () => {
                     </div>
                     
                     <div className="away-team">
-                      <span className="team-name">
+                      <Link className="team-name" supported={match.teams?.away?.supported === true && !!match.teams?.away?.team_slug}
+                        to={`/${toPublicTeamSlug(match.teams?.away?.team_slug, match.teams?.away?.team_name)}`}>
                         {match.teams?.away?.team_name || 'Away Team'}
-                      </span>
+                      </Link>
                     </div>
                   </div>
                   
                   <div className="fixture-info">
+                    {(() => {
+                      const team = [match.teams?.home, match.teams?.away].find(item => item?.supported === true && item.team_slug);
+                      return team && <Link to={getMatchUrl(match.match_id, toPublicTeamSlug(team.team_slug, team.team_name))}>Match centre</Link>;
+                    })()}
                     <span className="match-status">
                       {getMatchStatus(match)}
                     </span>

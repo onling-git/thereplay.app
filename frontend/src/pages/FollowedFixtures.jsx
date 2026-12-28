@@ -1,6 +1,7 @@
 import { getMatchUrl } from '../utils/matchUrl.mjs';
 // src/pages/FollowedFixtures.jsx
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { getTeamPreferences } from "../api/auth";
 import { getFavoriteMatches } from "../api/favorites";
@@ -437,6 +438,8 @@ const FollowedFixtures = () => {
                       const status = match.match_status?.short_name;
                       const completed = ["FT", "AET", "PEN", "FT_PEN"].includes(status);
                       const hasScore = match.score?.home != null && match.score?.away != null;
+                      const matchTeam = [match.teams?.home, match.teams?.away]
+                        .find((team) => team?.supported !== false && team?.team_slug);
                       const reportTeams = [match.teams?.home, match.teams?.away]
                         .filter((team) => team?.supported !== false && team?.has_report && team.team_slug);
                       const reportTeam = reportTeams.find((team) => String(team.team_id) === String(favoriteTeam))
@@ -458,8 +461,8 @@ const FollowedFixtures = () => {
                                   <div key={side} className="followed-fixtures-team">
                                     {logo && <img className="followed-fixtures-team-logo" src={logo} alt="" />}
                                     {team?.team_slug && team?.supported !== false ? (
-                                      <a className="followed-fixtures-team-link"
-                                        href={getMatchUrl(match.match_id, toPublicTeamSlug(team.team_slug, name))}>{name}</a>
+                                      <Link className="followed-fixtures-team-link"
+                                        to={`/${toPublicTeamSlug(team.team_slug, name)}`}>{name}</Link>
                                     ) : <span>{name}</span>}
                                     {hasScore && status && status !== "NS" && (
                                       <span className="followed-fixtures-team-score">{match.score[side]}</span>
@@ -478,6 +481,7 @@ const FollowedFixtures = () => {
                             )}
                           </div>
                           <div className="followed-fixtures-match-meta">
+                            {matchTeam && <Link to={getMatchUrl(match.match_id, toPublicTeamSlug(matchTeam.team_slug, matchTeam.team_name))}>Match centre</Link>}
                             {/* <span>{match.source === "auto_favorite_team" ? "Favorite Team" :
                               match.source === "auto_followed_team" ? "Followed Team" : "Added Manually"}</span> */}
                             {/* <span>{status || (isUpcoming(startingAt) ? "Upcoming" : "Past fixture")}</span> */}

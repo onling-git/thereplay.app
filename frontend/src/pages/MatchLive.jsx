@@ -15,6 +15,7 @@ import { getPlayerLineupEvents, getPlayerLineupEventDetails } from "../utils/lin
 import { useAuth } from "../contexts/AuthContext";
 import { getCreatorComments, publishCreatorComment, hideCreatorComment, getCreatorReview, getEditableCreatorComments, editCreatorComment } from "../api/creator";
 import { getAbsoluteMatchUrl, getMatchUrl } from "../utils/matchUrl.mjs";
+import { toPublicTeamSlug } from "../utils/teamSlug";
 import "./css/MatchReport.css";
 import "./css/matchLive.css";
 
@@ -751,7 +752,9 @@ export default function MatchLive() {
                 <img src={teamData.home.image_path} alt={`${matchSnapshot.teams.home?.team_name || "Home"} badge`} />
               )}
             </div>
-            <span className="match-live-team-name">{matchSnapshot.teams.home?.team_name ?? "Home"}</span>
+            {matchSnapshot.teams.home?.supported === true && matchSnapshot.teams.home?.team_slug
+              ? <Link className="match-live-team-name" to={`/${toPublicTeamSlug(matchSnapshot.teams.home.team_slug, matchSnapshot.teams.home.team_name)}`}>{matchSnapshot.teams.home.team_name}</Link>
+              : <span className="match-live-team-name">{matchSnapshot.teams.home?.team_name ?? "Home"}</span>}
           </div>
           <div className="match-live-scores-center">
             <span className="match-report-score" aria-live="polite" aria-atomic="true">
@@ -778,7 +781,9 @@ export default function MatchLive() {
                 <img src={teamData.away.image_path} alt={`${matchSnapshot.teams.away?.team_name || "Away"} badge`} />
               )}
             </div>
-            <span className="match-live-team-name">{matchSnapshot.teams.away?.team_name ?? "Away"}</span>
+            {matchSnapshot.teams.away?.supported === true && matchSnapshot.teams.away?.team_slug
+              ? <Link className="match-live-team-name" to={`/${toPublicTeamSlug(matchSnapshot.teams.away.team_slug, matchSnapshot.teams.away.team_name)}`}>{matchSnapshot.teams.away.team_name}</Link>
+              : <span className="match-live-team-name">{matchSnapshot.teams.away?.team_name ?? "Away"}</span>}
           </div>
         </div>
         <div className="live-score-events">

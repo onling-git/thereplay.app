@@ -8,6 +8,7 @@ import MatchPageMetadata from '../components/MatchPageMetadata';
 import PageMetadata from '../components/PageMetadata';
 import { reportMetadata } from '../utils/pageMetadata.mjs';
 import { getAbsoluteMatchUrl, getMatchUrl } from '../utils/matchUrl.mjs';
+import { toPublicTeamSlug } from '../utils/teamSlug';
 import './css/MatchReport.css';
 
 async function fetchJSON(path) {
@@ -125,7 +126,9 @@ export default function MatchReport() {
               <div className="team-badge-container-home">
                 {data?.home_badge && <img src={data.home_badge} alt={`${home} badge`} />}
               </div>
-              <span className="match-report-team-name">{home}</span>
+              {data?.home_team_supported && data?.home_team_slug
+                ? <Link className="match-report-team-name" to={`/${toPublicTeamSlug(data.home_team_slug, home)}`}>{home}</Link>
+                : <span className="match-report-team-name">{home}</span>}
             </div>
             <div className="match-report-scores-center">
               <span className="match-report-score">{scoreDisplay}</span>
@@ -139,7 +142,9 @@ export default function MatchReport() {
               <div className="team-badge-container-away">
                 {data?.away_badge && <img src={data.away_badge} alt={`${away} badge`} />}
               </div>
-              <span className="match-report-team-name">{away}</span>
+              {data?.away_team_supported && data?.away_team_slug
+                ? <Link className="match-report-team-name" to={`/${toPublicTeamSlug(data.away_team_slug, away)}`}>{away}</Link>
+                : <span className="match-report-team-name">{away}</span>}
             </div>
           </div>
         </div>

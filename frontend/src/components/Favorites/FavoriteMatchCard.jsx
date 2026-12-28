@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { removeFavoriteMatch } from '../../api/favorites';
 import { formatDate, formatTime } from '../../utils/dateUtils';
 import { getMatchUrl } from '../../utils/matchUrl.mjs';
+import { Link } from 'react-router-dom';
+import { toPublicTeamSlug } from '../../utils/teamSlug';
 import './FavoriteMatchCard.css';
 
 const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
@@ -60,6 +62,11 @@ const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
 
   const matchDate = new Date(match.match_info.starting_at);
   const isUpcoming = matchDate > new Date();
+  const teamName = (team) => team?.team_slug && team.supported !== false
+    ? <Link className="team-name" to={`/${toPublicTeamSlug(team.team_slug, team.team_name)}`} onClick={event => event.stopPropagation()}>{team.team_name}</Link>
+    : <span className="team-name">{team?.team_name}</span>;
+  const matchTeam = [match.match_info?.home_team, match.match_info?.away_team]
+    .find(team => team?.supported !== false && team?.team_slug);
 
   return (
     <div className="favorite-match-card" onClick={handleCardClick}>
@@ -81,7 +88,7 @@ const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
 
       <div className="match-teams">
         <div className="team home-team">
-          <span className="team-name">{match.match_info.home_team.team_name}</span>
+          {teamName(match.match_info.home_team)}
         </div>
         
         <div className="vs-divider">
@@ -89,11 +96,12 @@ const FavoriteMatchCard = ({ match, onMatchRemoved }) => {
         </div>
         
         <div className="team away-team">
-          <span className="team-name">{match.match_info.away_team.team_name}</span>
+          {teamName(match.match_info.away_team)}
         </div>
       </div>
 
       <div className="match-details">
+        {matchTeam && <Link to={getMatchUrl(match.match_id, toPublicTeamSlug(matchTeam.team_slug, matchTeam.team_name))} onClick={event => event.stopPropagation()}>Match centre</Link>}
         <div className="match-date-time">
           <span className="match-date">{formatDate(matchDate)}</span>
           <span className="match-time">{formatTime(matchDate)}</span>

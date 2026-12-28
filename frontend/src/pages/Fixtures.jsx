@@ -930,8 +930,8 @@ const Fixtures = () => {
                                             <div className="fixture-teams">
                                               <div className="fixture-team-name">
                                                 <Link
-                                                  supported={match.teams?.home?.supported}
-                                                  to={getMatchUrl(match.match_id, toPublicTeamSlug(match.teams?.home?.team_slug, match.teams?.home?.team_name))}
+                                                  supported={match.teams?.home?.supported === true && !!match.teams?.home?.team_slug}
+                                                  to={`/${toPublicTeamSlug(match.teams?.home?.team_slug, match.teams?.home?.team_name)}`}
                                                   className="team-name-link"
                                                 >
                                                   {match.teams?.home?.logo && (
@@ -953,8 +953,8 @@ const Fixtures = () => {
                                               </div>
                                               <div className="fixture-team-name">
                                                 <Link
-                                                  supported={match.teams?.away?.supported}
-                                                  to={getMatchUrl(match.match_id, toPublicTeamSlug(match.teams?.away?.team_slug, match.teams?.away?.team_name))}
+                                                  supported={match.teams?.away?.supported === true && !!match.teams?.away?.team_slug}
+                                                  to={`/${toPublicTeamSlug(match.teams?.away?.team_slug, match.teams?.away?.team_name)}`}
                                                   className="team-name-link"
                                                 >
                                                   {match.teams?.away?.logo && (
@@ -975,6 +975,12 @@ const Fixtures = () => {
                                                 </Link>
                                               </div>
                                             </div>
+                                            {(() => {
+                                              const team = [match.teams?.home, match.teams?.away].find(
+                                                (item) => item?.supported === true && item.team_slug
+                                              );
+                                              return team && <Link to={getMatchUrl(match.match_id, toPublicTeamSlug(team.team_slug, team.team_name))}>Match centre</Link>;
+                                            })()}
                                             <div className="fixture-favorite">
                                               <FavoriteButton
                                                 matchId={match.match_id}

@@ -81,11 +81,10 @@ const MatchInfoCard = ({
   // Get team slugs for links
   const opponentSlug = toPublicTeamSlug(matchInfo.opponent_slug, matchInfo.opponent_name);
   const Link = ({ to, children, ...props }) => (
-    matchInfo.opponent_supported === false && to.startsWith(`/${opponentSlug}/`)
+    matchInfo.opponent_supported === false && (to === `/${opponentSlug}` || to.startsWith(`/${opponentSlug}/`))
       ? <span {...props}>{children}</span>
       : <LinkComponent to={to} {...props}>{children}</LinkComponent>
   );
-  const matchId = matchInfo.match_id;
 
   // Format date and time separately
   let dateDisplay, timeDisplay;
@@ -134,11 +133,11 @@ const MatchInfoCard = ({
           </div>
           <div className="match-info-team-name">
             {matchInfo.home_game ? (
-              <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
+              <Link to={`/${teamSlug}`} className="team-name-link">
                 <p>{teamName}</p>
               </Link>
             ) : (
-              <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
+              <Link to={`/${opponentSlug}`} className="team-name-link">
                 <p>{matchInfo.opponent_name}</p>
               </Link>
             )}
@@ -179,11 +178,11 @@ const MatchInfoCard = ({
           </div>
           <div className="match-info-team-name">
             {matchInfo.home_game ? (
-              <Link to={getMatchUrl(matchId, opponentSlug)} className="team-name-link">
+              <Link to={`/${opponentSlug}`} className="team-name-link">
                 <p>{matchInfo.opponent_name}</p>
               </Link>
             ) : (
-              <Link to={getMatchUrl(matchId, teamSlug)} className="team-name-link">
+              <Link to={`/${teamSlug}`} className="team-name-link">
                 <p>{teamName}</p>
               </Link>
             )}

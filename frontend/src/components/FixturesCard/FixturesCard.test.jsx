@@ -17,3 +17,14 @@ test('shows a report link only for an available team report', () => {
   rerender(<FixturesCard {...props} type="next" matchInfo={{ ...matchInfo, report_available: true }} />);
   expect(screen.queryByRole('link', { name: 'Match report' })).not.toBeInTheDocument();
 });
+
+test('links supported team names to hubs and retains a separate match link', () => {
+  const props = { teamName: 'Southampton', teamSlug: 'southampton', type: 'last', loadScout: false, linkComponent: Link };
+  const { rerender } = render(<FixturesCard {...props} matchInfo={{ ...matchInfo, opponent_supported: true }} />);
+  expect(screen.getByRole('link', { name: 'Southampton' })).toHaveAttribute('href', '/southampton');
+  expect(screen.getByRole('link', { name: 'Portsmouth' })).toHaveAttribute('href', '/portsmouth');
+  expect(screen.getByRole('link', { name: 'Live updates' })).toHaveAttribute('href', '/southampton/match/123/live');
+  rerender(<FixturesCard {...props} matchInfo={{ ...matchInfo, opponent_supported: false }} />);
+  expect(screen.queryByRole('link', { name: 'Portsmouth' })).not.toBeInTheDocument();
+  expect(screen.getByText('Portsmouth')).toBeInTheDocument();
+});

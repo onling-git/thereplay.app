@@ -4,6 +4,7 @@ import { getTeamPreferences } from '../api/auth';
 import { checkFavoriteStatus, getFavoriteMatches, toggleFavoriteMatch } from '../api/favorites';
 import FollowedFixtures from './FollowedFixtures';
 import { getTeamsByIds } from '../api';
+import { MemoryRouter } from 'react-router-dom';
 
 jest.mock('../api', () => ({ getTeamsByIds: jest.fn() }));
 
@@ -61,7 +62,7 @@ afterEach(() => jest.useRealTimers());
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});
 
     try {
-      render(<FollowedFixtures />);
+      render(<MemoryRouter><FollowedFixtures /></MemoryRouter>);
       await screen.findByText('Home 3');
       expect(await screen.findByText(/from Southampton and Portsmouth, plus individually saved/)).toBeInTheDocument();
       expect(getTeamsByIds).toHaveBeenCalledWith(['1', '2']);
@@ -113,7 +114,7 @@ afterEach(() => jest.useRealTimers());
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});
 
     try {
-      render(<FollowedFixtures />);
+      render(<MemoryRouter><FollowedFixtures /></MemoryRouter>);
       const october = await screen.findByRole('region', { name: 'October 2026' });
       expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')))
         .toEqual(['September 2026', 'October 2026', 'November 2026', 'October 2027']);
@@ -123,6 +124,8 @@ afterEach(() => jest.useRealTimers());
         within(article).getByRole('link', { name: /Home/ }).textContent)).toEqual(['Home 1', 'Home 2']);
       expect(within(october).getByText('2 fixtures')).toBeInTheDocument();
       expect(within(october).getByRole('link', { name: 'Home 1' }))
+        .toHaveAttribute('href', '/home-1');
+      expect(within(fixtureCards[0]).getByRole('link', { name: 'Match centre' }))
         .toHaveAttribute('href', '/home-1/match/1/live');
       expect(screen.queryByText('Not a grouping heading')).not.toBeInTheDocument();
       expect(october).toHaveClass('followed-fixtures-month');
