@@ -125,7 +125,7 @@ test('team reports appear in schema and use same-tab internal links while RSS li
 
 test('legacy URLs redirect before fetching and retain other query parameters and fragments', async () => {
   renderNews('/news?team=arsenal&utm_source=bookmark#stories');
-  expect(await screen.findByRole('heading', { name: 'arsenal News' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Arsenal News' })).toBeInTheDocument();
   expect(screen.getByLabelText('Current URL')).toHaveTextContent('/arsenal/news?utm_source=bookmark#stories');
   expect(getNewsForTeam).toHaveBeenCalledTimes(1);
   expect(getNewsForTeam).toHaveBeenCalledWith('arsenal');
@@ -135,14 +135,14 @@ test('legacy URLs redirect before fetching and retain other query parameters and
 test('client-side old links redirect with replacement rather than creating a back-button loop', async () => {
   renderNews('/previous');
   fireEvent.click(screen.getByRole('link', { name: 'Old Arsenal link' }));
-  expect(await screen.findByRole('heading', { name: 'arsenal News' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Arsenal News' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('heading', { name: 'Previous page' })).toBeInTheDocument();
 });
 
 test('folder slug takes priority over a conflicting legacy query parameter', async () => {
   renderNews('/southampton/news?team=arsenal');
-  expect(await screen.findByRole('heading', { name: 'southampton News' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Southampton News' })).toBeInTheDocument();
   expect(getNewsForTeam).toHaveBeenCalledWith('southampton');
   expect(getNewsForTeam).not.toHaveBeenCalledWith('arsenal');
 });
@@ -161,6 +161,13 @@ test('team navigation ignores a late response from the previous club', async () 
   expect(schema().url).toBe('https://thereplay.app/southampton/news');
   await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
     .toBe('Southampton news, Championship news'));
+});
+
+test('uses the authoritative club name for the visible heading and browser title', async () => {
+  getTeamCoverage.mockResolvedValue({ teams: [{ slug: 'afc-bournemouth', name: 'AFC Bournemouth' }] });
+  renderNews('/afc-bournemouth/news');
+  expect(await screen.findByRole('heading', { name: 'AFC Bournemouth News' })).toBeInTheDocument();
+  await waitFor(() => expect(document.title).toBe('AFC Bournemouth News | The Replay'));
 });
 
 test('team API failures retain the team route and surface an error', async () => {

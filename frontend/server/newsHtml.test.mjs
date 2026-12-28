@@ -17,11 +17,14 @@ const parseScript = (html, id) => JSON.parse(html.match(new RegExp(`<script id="
 
 test('team and general initial HTML contain exactly the same ordered links as their capped schemas', async () => {
   for (const [path, team] of [['/southampton/news', 'southampton'], ['/news', null]]) {
-    const fetchNews = mock.fn(async () => Response.json(articles));
+    const fetchNews = mock.fn(async url => url.endsWith('/api/teams/coverage')
+      ? Response.json({ teams: [{ slug: 'southampton', name: 'Southampton' }] })
+      : Response.json(articles));
     const response = await renderNewsHtml(context(path), fetchNews);
     const html = await response.text();
     const schema = parseScript(html, 'news-structured-data');
     assert.equal(response.status, 200);
+    assert.ok(html.includes(team ? '<h1>Southampton News</h1>' : '<h1>Football News</h1>'));
     assert.equal(schema['@type'], 'CollectionPage');
     assert.equal(schema.url, `https://thereplay.app${path}`);
     assert.equal(schema['@id'], `${schema.url}#webpage`);
@@ -40,6 +43,29 @@ test('team and general initial HTML contain exactly the same ordered links as th
     assert.equal(response.headers.get('x-robots-tag'), 'noindex');
     assert.match(fetchNews.mock.calls[0].arguments[0], /limit=20$/);
   }
+});
+
+test('team heading uses the authoritative name and shares coverage with metadata', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async url => url.endsWith('/api/teams/coverage')
+    ? Response.json({ teams: [{ slug: 'afc-bournemouth', name: 'AFC Bournemouth' }] })
+    : Response.json(articles));
+  const { onRequest } = await import('../functions/_middleware.js');
+  const response = await onRequest(context('/afc-bournemouth/news'));
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /<h1>AFC Bournemouth News<\/h1>/);
+  assert.match(html, /<title>AFC Bournemouth News \| The Replay<\/title>/);
+  assert.equal(calls.mock.calls.filter(call => call.arguments[0].endsWith('/api/teams/coverage')).length, 1);
+});
+
+test('team coverage failures do not produce an incorrectly named successful page', async t => {
+  t.mock.method(console, 'error', () => {});
+  const unavailable = await renderNewsHtml(context('/southampton/news'), async url =>
+    url.endsWith('/api/teams/coverage') ? new Response('', { status: 500 }) : Response.json([]));
+  assert.equal(unavailable.status, 503);
+  const unknown = await renderNewsHtml(context('/southampton/news'), async url =>
+    url.endsWith('/api/teams/coverage') ? Response.json({ teams: [] }) : Response.json([]));
+  assert.equal(unknown.status, 404);
 });
 
 test('ordering is deterministic for tied or missing dates and internal reports keep their real URLs', () => {

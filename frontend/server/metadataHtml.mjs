@@ -20,7 +20,7 @@ export function injectPageMetadata(html, metadata) {
     .replace('</head>', `${tags}</head>`);
 }
 
-export async function renderPageMetadata({ request, env, next }, fetchTeam = fetch) {
+export async function renderPageMetadata({ request, env, next, publicPageData }, fetchTeam = fetch) {
   const url = new URL(request.url);
   if (request.method !== 'GET') return next();
   const teamRoute = url.pathname.match(/^\/([a-z0-9-]+)(?:\/(news|community)(?:\/([^/]+))?)?\/?$/i);
@@ -48,17 +48,20 @@ export async function renderPageMetadata({ request, env, next }, fetchTeam = fet
   }
   if (!metadata && teamRoute) {
     try {
-      const upstream = await fetchTeam(`${apiBase.replace(/\/$/, '')}/api/teams/coverage`, {
-        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000),
-      });
-      if (!upstream.ok) {
-        console.error('Team metadata request failed:', upstream.status);
-        return new Response('Team page unavailable', {
-          status: upstream.status === 404 ? 404 : 503,
-          headers: { 'Cache-Control': 'no-store' },
+      let coverage = publicPageData?.teamCoverage;
+      if (!coverage) {
+        const upstream = await fetchTeam(`${apiBase.replace(/\/$/, '')}/api/teams/coverage`, {
+          headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000),
         });
+        if (!upstream.ok) {
+          console.error('Team metadata request failed:', upstream.status);
+          return new Response('Team page unavailable', {
+            status: upstream.status === 404 ? 404 : 503,
+            headers: { 'Cache-Control': 'no-store' },
+          });
+        }
+        coverage = await upstream.json();
       }
-      const coverage = await upstream.json();
       if (!Array.isArray(coverage.teams)) throw new Error('Invalid public team coverage response');
       const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamRoute[1], item.name));
       if (!team) return new Response('Team not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });

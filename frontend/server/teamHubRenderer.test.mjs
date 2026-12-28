@@ -146,13 +146,13 @@ test('Pages middleware enables production SSR without preview noindex and retain
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
   const html = await response.text();
   assert.match(html, /Recent Matches/);
-  assert.match(html, /<title>Southampton Hub \| The Replay<\/title>/);
+  assert.match(html, /<title>Southampton fixtures, results, table &amp; news \| The Replay<\/title>/);
   assert.match(html, /id="team-hub-static"/);
   const production = await onRequest(context('https://thereplay.app/southampton'));
   assert.equal(production.status, 200);
   assert.equal(production.headers.get('x-robots-tag'), null);
   const productionHtml = await production.text();
   assert.match(productionHtml, /Recent Matches/);
-  assert.match(productionHtml, /<title>Southampton Hub \| The Replay<\/title>/);
+  assert.match(productionHtml, /<title>Southampton fixtures, results, table &amp; news \| The Replay<\/title>/);
   assert.match(productionHtml, /id="team-hub-static"/);
 });

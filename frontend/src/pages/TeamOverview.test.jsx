@@ -75,6 +75,7 @@ test('passes verified report availability through to recent fixture cards', asyn
   render(<TeamOverview />);
   await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
     .toBe('Southampton hub, Championship'));
+  expect(document.title).toBe('Southampton fixtures, results, table & news | The Replay');
   await waitFor(() => expect(FixturesCard.mock.calls.some(([props]) =>
     props.matchInfo?.match_id === 123 && props.matchInfo.report_available === true
   )).toBe(true));

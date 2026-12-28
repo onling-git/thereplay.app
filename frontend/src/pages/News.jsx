@@ -21,7 +21,7 @@ const News = () => {
   const { teamSlug: routeTeamSlug } = useParams();
   const [searchParams] = useSearchParams();
   const teamSlug = routeTeamSlug || searchParams.get("team");
-  const teamName = teamSlug?.replace(/-/g, " ");
+  const fallbackTeamName = teamSlug?.replace(/-/g, " ").replace(/\b[a-z]/g, letter => letter.toUpperCase());
   const [initialCollection] = useState(() => {
     const snapshot = document.getElementById('news-initial-data');
     if (!snapshot) return null;
@@ -43,6 +43,7 @@ const News = () => {
   const [loading, setLoading] = useState(!initialCollection);
   const [error, setError] = useState(null);
   const [metadataTeam, setMetadataTeam] = useState(null);
+  const teamName = metadataTeam?.slug === teamSlug ? metadataTeam.name : fallbackTeamName;
 
   useEffect(() => {
     let active = true;

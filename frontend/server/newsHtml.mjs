@@ -2,11 +2,12 @@ import {
   NEWS_LIST_LIMIT, normalizeNewsCollection, buildNewsCollectionSchema, newsPageUrl, serializeNewsData,
 } from '../src/utils/newsCollection.mjs';
 import { pagesApiBase } from './pagesApiBase.mjs';
+import { samePublicTeamSlug } from '../src/utils/teamSlug.mjs';
 
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-export async function renderNewsHtml({ request, env, next }, fetchNews = fetch) {
+export async function renderNewsHtml({ request, env, next, publicPageData }, fetchNews = fetch) {
   const url = new URL(request.url);
   const route = url.pathname.match(/^\/(?:([a-z0-9-]+)\/)?news\/?$/i);
   if (request.method !== 'GET' || !route) return next();
@@ -17,14 +18,26 @@ export async function renderNewsHtml({ request, env, next }, fetchNews = fetch) 
   const production = ['thereplay.app', 'www.thereplay.app'].includes(url.hostname);
   const apiBase = pagesApiBase(env, production);
   try {
-    const upstream = await fetchNews(
-      `${apiBase.replace(/\/$/, '')}/api/news${teamSlug ? `/team/${encodeURIComponent(teamSlug)}` : ''}?limit=${NEWS_LIST_LIMIT}`,
-      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) }
-    );
+    const base = apiBase.replace(/\/$/, '');
+    const options = () => ({ headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+    const [upstream, coverageResponse] = await Promise.all([
+      fetchNews(`${base}/api/news${teamSlug ? `/team/${encodeURIComponent(teamSlug)}` : ''}?limit=${NEWS_LIST_LIMIT}`, options()),
+      teamSlug ? fetchNews(`${base}/api/teams/coverage`, options()) : Promise.resolve(null),
+    ]);
     if (!upstream.ok) throw new Error(`News API returned ${upstream.status}`);
+    let teamName;
+    if (teamSlug) {
+      if (!coverageResponse.ok) throw new Error(`Team coverage API returned ${coverageResponse.status}`);
+      const coverage = await coverageResponse.json();
+      if (!Array.isArray(coverage?.teams)) throw new Error('Invalid public team coverage response');
+      const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamSlug, item.name));
+      if (!team?.name) return new Response('Team not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      teamName = team.name;
+      if (publicPageData) publicPageData.teamCoverage = coverage;
+    }
     const collection = normalizeNewsCollection(await upstream.json());
     const schema = buildNewsCollectionSchema({ teamSlug, ...collection });
-    const heading = teamSlug ? `${teamSlug.replace(/-/g, ' ')} News` : 'Football News';
+    const heading = teamName ? `${teamName} News` : 'Football News';
     const links = collection.articles.slice(0, NEWS_LIST_LIMIT).map(article =>
       `<li><a href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(article.title || 'Read article')}</a></li>`
     ).join('');

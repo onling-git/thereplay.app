@@ -399,7 +399,7 @@ on client-side navigation, and preview-host noindex rules remain in force.
 
 Page titles and descriptions are generated in Pages Functions and updated by
 React on navigation. The homepage uses “The Replay | Your Football Team,
-Covered”; team hubs use “[Club] Hub | The Replay”; team news uses “[Club] News
+Covered”; team hubs use “[Club] fixtures, results, table & news | The Replay”; team news uses “[Club] News
 | The Replay”. Live titles name both participants and use the canonical
 team's name, including the supported-away exception. Reports use their
 headline and a description naming both teams, the score when available, and

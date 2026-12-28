@@ -12,7 +12,7 @@ export function teamMetadata(name, section = 'hub', leagueName) {
   if (!team) return null;
   if (section === 'news') return { title: `${team} News | The Replay`, description: `The latest ${team} news and match reports on The Replay.`, keywords: [`${team} news`, ...(league ? [`${league} news`] : [])] };
   if (section === 'community') return { title: `${team} Community | The Replay`, description: `Explore discussions in the ${team} community on The Replay.`, keywords: [`${team} community`, `${team} fan discussions`] };
-  return { title: `${team} Hub | The Replay`, description: `Follow ${team} fixtures, match reports, news and season statistics on The Replay.`, keywords: [`${team} hub`, ...(league ? [league] : [])] };
+  return { title: `${team} fixtures, results, table & news | The Replay`, description: `Follow ${team} fixtures, match reports, news and season statistics on The Replay.`, keywords: [`${team} hub`, ...(league ? [league] : [])] };
 }
 
 export function discussionMetadata(teamName, headline) {

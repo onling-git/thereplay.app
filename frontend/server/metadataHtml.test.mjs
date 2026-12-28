@@ -23,7 +23,7 @@ test('builders produce consistent match titles, truthful scores and full sentenc
   });
   assert.match(reportMetadata({ ...data, home_score: null }).description, /^Southampton vs Portsmouth:/);
   assert.match(reportMetadata({ ...data, report: 'An incomplete sentence' }).description, /Read the Southampton vs Portsmouth match report/);
-  assert.equal(teamMetadata('Newcastle United').title, 'Newcastle United Hub | The Replay');
+  assert.equal(teamMetadata('Newcastle United').title, 'Newcastle United fixtures, results, table & news | The Replay');
 });
 
 test('keywords follow page type and omit unknown leagues', () => {
@@ -73,7 +73,7 @@ test('replacement escapes markup and leaves one copy of each title and descripti
 test('home, hub and team news initial HTML use correct metadata and safe URLs', async () => {
   const fetchTeam = mock.fn(async () => Response.json({ teams: [{ slug: 'newcastle-united', name: 'Newcastle United' }] }));
   for (const [path, title] of [
-    ['/', HOME_METADATA.title], ['/newcastle-united', 'Newcastle United Hub | The Replay'],
+    ['/', HOME_METADATA.title], ['/newcastle-united', 'Newcastle United fixtures, results, table &amp; news | The Replay'],
     ['/newcastle-united/news?x=1', 'Newcastle United News | The Replay'],
   ]) {
     const response = await renderPageMetadata(context(path), fetchTeam);
