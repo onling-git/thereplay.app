@@ -1,6 +1,7 @@
 // src/components/StandingsPositionCard/StandingsPositionCard.jsx
 import React from 'react';
 import { ArrowUp, ArrowDown, Minus } from 'lucide-react';
+import StandingsTeamName from '../StandingsTeamName';
 import './StandingsPositionCard.css';
 
 const StandingsPositionCard = ({ standings, teamId, teamName, teamImage, onViewTable }) => {
@@ -134,7 +135,7 @@ const StandingsPositionCard = ({ standings, teamId, teamName, teamImage, onViewT
                       className="team-logo-tiny"
                     />
                   )}
-                  <span className="team-name-short">{entry.team_name || `Team #${entry.participant_id}`}</span>
+                  <StandingsTeamName entry={entry} className="team-name-short" />
                 </td>
                 <td>{entry.played}</td>
                 <td>{entry.goal_difference > 0 ? '+' : ''}{entry.goal_difference}</td>

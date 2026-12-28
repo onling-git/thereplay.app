@@ -60,6 +60,24 @@ test('does not advertise a report that is unavailable', async () => {
   assert.doesNotMatch(await result.text(), /href="\/southampton\/match\/123\/report"/);
 });
 
+test('server-rendered standings link supported teams and not uncovered teams', async () => {
+  const result = await renderTeamHubHtml(context(), async url => {
+    if (new URL(url).pathname.includes('/standings/team/')) {
+      return Response.json({ data: [{ league_name: 'League', table: [
+        { participant_id: 65, position: 1, team_name: 'Southampton', team_slug: 'southampton', supported: true },
+        { participant_id: 12, position: 2, team_name: 'Birmingham', team_slug: 'birmingham', supported: true },
+        { participant_id: 13, position: 3, team_name: 'Other Club', team_slug: 'other-club', supported: false },
+      ] }] });
+    }
+    return Response.json(responses(url));
+  });
+  assert.equal(result.status, 200);
+  const html = await result.text();
+  assert.match(html, /href="\/birmingham"[^>]*>Birmingham<\/a>/);
+  assert.match(html, />Other Club<\/span>/);
+  assert.doesNotMatch(html, /href="\/other-club"/);
+});
+
 test('production uses the production API and preview uses staging', async () => {
   const productionCalls = [];
   const productionFetch = async url => {

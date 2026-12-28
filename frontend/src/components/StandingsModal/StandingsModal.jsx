@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import StandingsTeamName from '../StandingsTeamName';
 import './StandingsModal.css';
 
 const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
@@ -16,7 +17,7 @@ const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
       if (event.key === 'Escape') onCloseRef.current();
       if (event.key === 'Tab') {
         const dialog = closeRef.current?.closest('[role="dialog"]');
-        const focusable = dialog?.querySelectorAll('button, [tabindex="0"]');
+        const focusable = dialog?.querySelectorAll('button, a[href], [tabindex="0"]');
         if (!focusable?.length) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
@@ -83,7 +84,7 @@ const StandingsModal = ({ isOpen, onClose, standings, currentTeamId }) => {
                               className="team-logo-small"
                             />
                           )}
-                          <span>{entry.team_name || `Team #${entry.participant_id}`}</span>
+                          <StandingsTeamName entry={entry} />
                         </td>
                         <td>{entry.played}</td>
                         <td>{entry.won}</td>
