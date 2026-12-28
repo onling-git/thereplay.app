@@ -9,6 +9,7 @@ import { serveSitemap } from '../server/sitemapProxy.mjs';
 import { renderTeamDirectoryHtml } from '../server/teamDirectoryHtml.mjs';
 import { renderHomeNavigationHtml } from '../server/homeNavigationHtml.mjs';
 import { renderTeamHubHtml } from './_generated/teamHub.mjs';
+import { renderPublicPageHtml } from '../server/publicPageHtml.mjs';
 
 export async function onRequest(context) {
   try {
@@ -27,13 +28,17 @@ export async function onRequest(context) {
     
     // TEMPORARY: Site-wide authentication disabled for AdSense testing
     // TODO: Remove this early return to re-enable the basic auth gate
-    const response = await serveSitemap({ ...context, next: () =>
-      renderPageMetadata({ ...context, next: () =>
-        renderNewsHtml({ ...context, next: () =>
-          renderHomeNavigationHtml({ ...context, next: () =>
-            renderTeamDirectoryHtml({ ...context, next: () =>
-              renderTeamHubHtml({ ...context, next: () =>
-                renderReportMatchHtml({ ...context, next: () => renderLiveMatchHtml(context) }) }) }) }) }) }) });
+    const renderers = [
+      serveSitemap, renderPageMetadata, renderNewsHtml, renderHomeNavigationHtml,
+      renderTeamDirectoryHtml, renderTeamHubHtml, renderPublicPageHtml,
+      renderReportMatchHtml, renderLiveMatchHtml,
+    ];
+    const renderContext = { ...context, publicPageData: {} };
+    const render = renderers.reduceRight(
+      (nextRenderer, renderer) => () => renderer({ ...renderContext, next: nextRenderer }),
+      context.next
+    );
+    const response = await render();
     const followedFixtures = requestUrl.pathname.replace(/\/+$/, '') === '/followed-fixtures'
       && ['GET', 'HEAD'].includes(request.method);
     if (production && !followedFixtures) return response;

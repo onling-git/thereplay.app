@@ -3,7 +3,7 @@ import { reportMetadata } from '../src/utils/pageMetadata.mjs';
 import { injectPageMetadata } from './metadataHtml.mjs';
 import { pagesApiBase } from './pagesApiBase.mjs';
 
-export async function renderReportMatchHtml({ request, env, next }, fetchReport = fetch) {
+export async function renderReportMatchHtml({ request, env, next, publicPageData }, fetchReport = fetch) {
   const url = new URL(request.url);
   const route = url.pathname.match(/^\/([a-z0-9-]+)\/match\/([0-9]+)\/report\/?$/i);
   if (request.method !== 'GET' || !route) return next();
@@ -29,6 +29,7 @@ export async function renderReportMatchHtml({ request, env, next }, fetchReport 
     if (String(report?.match_id) !== route[2] || !report.report) {
       throw new Error('Invalid match report response');
     }
+    if (publicPageData) publicPageData.report = report;
     const canonicalUrl = getAbsoluteMatchUrl(route[2], route[1].toLowerCase(), 'report');
     const html = injectPageMetadata(await response.text(), reportMetadata(report))
       .replace(/<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>/gi, '')

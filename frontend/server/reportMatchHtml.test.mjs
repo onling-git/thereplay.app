@@ -6,7 +6,7 @@ const context = path => ({
   request: new Request(`https://thereplay.app${path}`),
   env: { API_BASE: 'https://api.example.com/' },
   next: async () => new Response(
-    '<html><head><link rel="canonical" href="https://old.example/"><meta property="og:url" content="https://old.example/"></head><body></body></html>',
+    '<html><head><link rel="canonical" href="https://old.example/"><meta property="og:url" content="https://old.example/"></head><body><div id="root"></div></body></html>',
     { headers: { 'content-type': 'text/html', 'x-robots-tag': 'noindex', etag: 'old' } }
   ),
 });

@@ -339,6 +339,18 @@ so the gate is not server-side access control. The server renderer is bundled
 by `npm run build` into an ignored Functions build artifact; run
 `node scripts/build-team-hub.cjs` before running Functions server tests directly.
 
+Pages Functions also render public match-centre, published report, community,
+fixtures and league-fixture content into initial HTML. They use the public APIs
+without forwarding a visitor's credentials; personalized followed fixtures are
+never rendered into shared HTML. Fixtures use the current UTC date for the
+initial server response; the interactive page uses the visitor's local date.
+As with the hub, the HTML is publicly readable without consent, while the
+JavaScript experience retains its existing consent/subscription gate. Public
+API failures for core page data produce an explicit error response instead of
+an empty indexable page. If optional live commentary or standings fail, the
+match remains available and the unavailable section is identified. Preview-host
+noindex rules remain in force.
+
 ## Dynamic sitemaps
 
 `/sitemap.xml` lists exactly four children: `/sitemaps/teams.xml`,
