@@ -34,9 +34,18 @@ export async function onRequest(context) {
             renderTeamDirectoryHtml({ ...context, next: () =>
               renderTeamHubHtml({ ...context, next: () =>
                 renderReportMatchHtml({ ...context, next: () => renderLiveMatchHtml(context) }) }) }) }) }) }) });
-    if (production) return response;
+    const followedFixtures = requestUrl.pathname.replace(/\/+$/, '') === '/followed-fixtures'
+      && ['GET', 'HEAD'].includes(request.method);
+    if (production && !followedFixtures) return response;
     const protectedResponse = new Response(response.body, response);
-    protectedResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if (followedFixtures) {
+      const robots = protectedResponse.headers.get('X-Robots-Tag');
+      if (!robots || !/(?:^|[,\s])noindex(?:$|[,\s])/i.test(robots)) {
+        protectedResponse.headers.set('X-Robots-Tag', robots ? `${robots}, noindex` : 'noindex');
+      }
+      protectedResponse.headers.set('Cache-Control', 'private, no-store');
+    }
+    if (!production) protectedResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
     return protectedResponse;
     
     /* COMMENTED OUT FOR ADSENSE TESTING

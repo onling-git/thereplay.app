@@ -1,6 +1,7 @@
 import { discussionMetadata, leagueMetadata, staticMetadata, teamMetadata } from '../src/utils/pageMetadata.mjs';
 import { samePublicTeamSlug } from '../src/utils/teamSlug.mjs';
 import { pagesApiBase } from './pagesApiBase.mjs';
+import { routeCanonical } from '../src/utils/routeCanonical.mjs';
 
 const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -91,8 +92,21 @@ export async function renderPageMetadata({ request, env, next }, fetchTeam = fet
   for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified']) headers.delete(name);
   if ((teamRoute && !staticMetadata(url.pathname)) || leagueRoute) headers.set('Cache-Control', 'no-store');
   const pageUrl = `https://thereplay.app${url.pathname.replace(/\/+$/, '') || '/'}`;
-  const output = injectPageMetadata(html, metadata)
+  let output = injectPageMetadata(html, metadata)
     .replace(/<meta\b(?=[^>]*\bproperty\s*=\s*["']og:url["'])[^>]*>/gi, '')
     .replace('</head>', `<meta property="og:url" content="${escape(pageUrl)}"></head>`);
+  const canonical = routeCanonical(url.pathname);
+  if (canonical) {
+    output = output.replace(/<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>/gi, '')
+      .replace('</head>', `<link rel="canonical" data-route-canonical href="${escape(canonical)}"></head>`);
+  }
+  if (url.pathname.replace(/\/+$/, '') === '/followed-fixtures') {
+    const robots = headers.get('X-Robots-Tag');
+    if (!robots || !/(?:^|[,\s])noindex(?:$|[,\s])/i.test(robots)) {
+      headers.set('X-Robots-Tag', robots ? `${robots}, noindex` : 'noindex');
+    }
+    output = output.replace('</head>', '<meta name="robots" data-followed-fixtures-robots content="noindex"></head>');
+    headers.set('Cache-Control', 'private, no-store');
+  }
   return new Response(output, { status: response.status, headers });
 }

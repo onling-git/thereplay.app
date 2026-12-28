@@ -42,3 +42,25 @@ test('replaces keywords on navigation and removes stale team keywords while a ne
   rerender(<RouteMetadataCleanup />);
   expect(document.querySelector('meta[name="keywords"]')).toBeNull();
 });
+
+test('updates route canonicals and removes followed fixtures noindex on navigation', () => {
+  document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="nofollow">');
+  useLocation.mockReturnValue({ pathname: '/southampton' });
+  const { rerender, unmount } = render(<RouteMetadataCleanup />);
+  expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/southampton');
+  useLocation.mockReturnValue({ pathname: '/followed-fixtures' });
+  rerender(<RouteMetadataCleanup />);
+  expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/followed-fixtures');
+  expect(document.querySelector('meta[data-followed-fixtures-robots]').content).toBe('noindex');
+  useLocation.mockReturnValue({ pathname: '/southampton/community/123' });
+  rerender(<RouteMetadataCleanup />);
+  expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+  expect(document.querySelector('link[rel="canonical"]').href).toBe('https://thereplay.app/southampton/community/123');
+  expect(document.querySelector('meta[data-followed-fixtures-robots]')).toBeNull();
+  expect(document.querySelector('meta[name="robots"][content="nofollow"]')).not.toBeNull();
+  unmount();
+  document.querySelector('meta[name="robots"][content="nofollow"]').remove();
+  document.querySelector('link[data-route-canonical]').remove();
+});

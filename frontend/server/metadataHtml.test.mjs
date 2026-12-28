@@ -100,12 +100,45 @@ test('league and community pages use authoritative names and escape discussion t
     if (url.endsWith('/api/teams/coverage')) return Response.json({ teams: [{ slug: 'arsenal', name: 'Arsenal' }] });
     return Response.json({ data: { discussion: { title: 'A <great> win' } } });
   });
+
   const league = await renderPageMetadata(context('/league/8/fixtures'), fetchData);
   assert.match(await league.text(), /<title>Premier League Fixtures \| The Replay<\/title>/);
   const community = await renderPageMetadata(context('/arsenal/community'), fetchData);
   assert.match(await community.text(), /<title>Arsenal Community \| The Replay<\/title>/);
   const discussion = await renderPageMetadata(context('/arsenal/community/123'), fetchData);
   assert.match(await discussion.text(), /<title>A &lt;great&gt; win \| Arsenal Community \| The Replay<\/title>/);
+});
+
+test('requested routes have a single self-canonical and followed fixtures is noindex', async () => {
+  const fetchData = async url => {
+    if (url.endsWith('/api/teams/coverage')) return Response.json({ teams: [{ slug: 'arsenal', name: 'Arsenal' }] });
+    if (url.endsWith('/api/leagues')) return Response.json([{ id: 8, name: 'Premier League' }]);
+    return Response.json({ data: { discussion: { title: 'Discussion' } } });
+  };
+  for (const path of ['/arsenal', '/arsenal/community', '/arsenal/community/123',
+    '/fixtures', '/league/8/fixtures', '/followed-fixtures']) {
+    const response = await renderPageMetadata(context(`${path}?source=test`), fetchData);
+    const html = await response.text();
+    assert.equal((html.match(/rel="canonical"/g) || []).length, 1, path);
+    assert.ok(html.includes(`href="https://thereplay.app${path}"`), path);
+    if (path === '/followed-fixtures') {
+      assert.match(response.headers.get('x-robots-tag'), /noindex/);
+      assert.match(html, /data-followed-fixtures-robots content="noindex"/);
+      assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    }
+  }
+});
+
+test('followed fixtures preserves existing robots directives and protects HEAD responses', async () => {
+  const ctx = context('/followed-fixtures');
+  ctx.next = async () => new Response(template, { headers: { 'content-type': 'text/html', 'x-robots-tag': 'nofollow' } });
+  const response = await renderPageMetadata(ctx);
+  assert.equal(response.headers.get('x-robots-tag'), 'nofollow, noindex');
+  const { onRequest } = await import('../functions/_middleware.js');
+  ctx.request = new Request('https://thereplay.app/followed-fixtures', { method: 'HEAD' });
+  const head = await onRequest(ctx);
+  assert.equal(head.headers.get('x-robots-tag'), 'nofollow, noindex');
+  assert.equal(head.headers.get('cache-control'), 'private, no-store');
 });
 
 test('initial live HTML matches for either perspective, and report metadata uses its headline', async () => {

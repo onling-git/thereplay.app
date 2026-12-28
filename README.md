@@ -380,6 +380,11 @@ unavailable report returns 404, while upstream failures return 503. React
 updates the tags during client-side navigation. The frontend and backend use
 separate URL helpers because their deployments have separate roots.
 
+Team hubs, community pages, fixtures and league fixtures also use self-canonical
+production URLs. Followed fixtures has a self-canonical and is marked `noindex`;
+its personalized data is not rendered into shared server HTML. These tags update
+on client-side navigation, and preview-host noindex rules remain in force.
+
 Page titles and descriptions are generated in Pages Functions and updated by
 React on navigation. The homepage uses “The Replay | Your Football Team,
 Covered”; team hubs use “[Club] Hub | The Replay”; team news uses “[Club] News
