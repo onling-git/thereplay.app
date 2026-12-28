@@ -6,6 +6,7 @@ import {
   getTeamCompetitions,
   getTeamFixtures,
   getTeamSeasonStatistics,
+  getTeamCoverage,
 } from '../api';
 import TeamOverview from './TeamOverview';
 import FixturesCard from '../components/FixturesCard/FixturesCard.jsx';
@@ -20,6 +21,7 @@ jest.mock('../api', () => ({
   getTeamCompetitions: jest.fn(),
   getTeamFixtures: jest.fn(),
   getTeamSeasonStatistics: jest.fn(),
+  getTeamCoverage: jest.fn(),
 }));
 jest.mock('../api/base', () => ({ API_BASE: 'https://api.example.com' }));
 jest.mock('../components/MatchInfoCard/MatchInfoCard', () => () => null);
@@ -47,6 +49,11 @@ beforeEach(() => {
   getTeamCompetitions.mockResolvedValue({ competitions: [] });
   getTeamFixtures.mockResolvedValue({ recent: [], upcoming: [] });
   getTeamSeasonStatistics.mockResolvedValue({ statistics: [] });
+  getTeamCoverage.mockResolvedValue({ teams: [
+    { slug: 'southampton', name: 'Southampton', current_league: 'Championship' },
+    { slug: 'arsenal', name: 'Arsenal', current_league: 'Premier League' },
+    { slug: 'unknown', name: 'Unknown' },
+  ] });
   useParams.mockReturnValue({ teamSlug: 'southampton' });
   global.fetch = jest.fn().mockResolvedValue(responseFor({ tweets: [] }));
   jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -66,6 +73,8 @@ test('passes verified report availability through to recent fixture cards', asyn
     }], upcoming: []
   });
   render(<TeamOverview />);
+  await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
+    .toBe('Southampton hub, Championship'));
   await waitFor(() => expect(FixturesCard.mock.calls.some(([props]) =>
     props.matchInfo?.match_id === 123 && props.matchInfo.report_available === true
   )).toBe(true));

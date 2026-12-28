@@ -1,7 +1,7 @@
 // src/pages/TeamOverview.jsx
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getLastMatchForTeam, getTeamStandings, getTeamCompetitions, getTeamFixtures, getTeamSeasonStatistics } from "../api";
+import { getLastMatchForTeam, getTeamStandings, getTeamCompetitions, getTeamFixtures, getTeamSeasonStatistics, getTeamCoverage } from "../api";
 import { API_BASE } from "../api/base";
 import MatchInfoCard from "../components/MatchInfoCard/MatchInfoCard";
 import FixturesCard from "../components/FixturesCard/FixturesCard.jsx";
@@ -238,6 +238,19 @@ const TeamOverview = ({ initialHub = null }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hasTweets, setHasTweets] = useState(Boolean(initialHub?.tweets?.length));
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [metadataLeague, setMetadataLeague] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setMetadataLeague(null);
+    Promise.resolve().then(() => getTeamCoverage()).then(coverage => {
+      if (!Array.isArray(coverage?.teams)) throw new Error('Invalid public team coverage response');
+      const found = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamSlug, item.name));
+      if (!found?.name) throw new Error(`Team not found in public coverage: ${teamSlug}`);
+      if (active) setMetadataLeague({ slug: teamSlug, name: found.current_league });
+    }).catch(error => console.error('Error loading team league metadata:', error));
+    return () => { active = false; };
+  }, [teamSlug]);
 
   // Scroll to top when navigating to this page
   useEffect(() => {
@@ -545,7 +558,7 @@ const TeamOverview = ({ initialHub = null }) => {
     <div className="team-overview">
       {!loadingTeam && team?.slug === teamSlug.toLowerCase() && (
         <>
-          <PageMetadata key={`metadata:${teamSlug}`} metadata={teamMetadata(team?.name)} />
+          <PageMetadata key={`metadata:${teamSlug}`} metadata={teamMetadata(team?.name, 'hub', metadataLeague?.slug === teamSlug ? metadataLeague.name : null)} />
           <SportsTeamStructuredData team={team} nextMatch={nextMatch} />
         </>
       )}

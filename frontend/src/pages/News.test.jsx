@@ -62,7 +62,8 @@ beforeEach(() => {
   getNewsForLeague.mockResolvedValue([]);
   getNewsLeagues.mockResolvedValue([{ id: 'premier-league', displayName: 'Premier League' }]);
   getTeamCoverage.mockResolvedValue({ teams: [
-    { slug: 'arsenal', name: 'Arsenal' }, { slug: 'southampton', name: 'Southampton' },
+    { slug: 'arsenal', name: 'Arsenal', current_league: 'Premier League' },
+    { slug: 'southampton', name: 'Southampton', current_league: 'Championship' },
   ] });
 });
 
@@ -74,6 +75,7 @@ test.each([{ response: [article] }, { response: { data: [article] } }, { respons
 
     expect(await screen.findByText(article.title)).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Arsenal News | The Replay'));
+    expect(document.querySelector('meta[name="keywords"]').content).toBe('Arsenal news, Premier League news');
     expect(getNewsForTeam).toHaveBeenCalledWith('arsenal');
     expect(schema().url).toBe('https://thereplay.app/arsenal/news');
     expect(schema().about['@id']).toBe('https://thereplay.app/arsenal/');
@@ -157,6 +159,8 @@ test('team navigation ignores a late response from the previous club', async () 
   expect(screen.queryByText(article.title)).not.toBeInTheDocument();
   expect(screen.getByText('Southampton story')).toBeInTheDocument();
   expect(schema().url).toBe('https://thereplay.app/southampton/news');
+  await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
+    .toBe('Southampton news, Championship news'));
 });
 
 test('team API failures retain the team route and surface an error', async () => {

@@ -26,3 +26,19 @@ test('does not remove metadata owned by an active React page on route changes', 
   expect(document.querySelector('link[data-match-canonical]')).not.toBeNull();
   document.querySelector('link[data-match-canonical]').remove();
 });
+
+test('replaces keywords on navigation and removes stale team keywords while a new page loads', () => {
+  useLocation.mockReturnValue({ pathname: '/southampton/news' });
+  document.head.insertAdjacentHTML('beforeend', '<meta name="keywords" content="Southampton news, Championship news">');
+  const { rerender } = render(<RouteMetadataCleanup />);
+  useLocation.mockReturnValue({ pathname: '/portsmouth/match/123/live' });
+  rerender(<RouteMetadataCleanup />);
+  expect(document.querySelector('meta[name="keywords"]')).toBeNull();
+  useLocation.mockReturnValue({ pathname: '/fixtures' });
+  rerender(<RouteMetadataCleanup />);
+  expect(document.querySelectorAll('meta[name="keywords"]')).toHaveLength(1);
+  expect(document.querySelector('meta[name="keywords"]').content).toBe('football fixtures, upcoming football matches, match schedule');
+  useLocation.mockReturnValue({ pathname: '/account' });
+  rerender(<RouteMetadataCleanup />);
+  expect(document.querySelector('meta[name="keywords"]')).toBeNull();
+});

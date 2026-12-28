@@ -12,9 +12,10 @@ export function injectPageMetadata(html, metadata) {
     + `<meta property="og:title" content="${escape(metadata.title)}">`
     + `<meta property="og:description" content="${escape(metadata.description)}">`
     + `<meta name="twitter:title" content="${escape(metadata.title)}">`
-    + `<meta name="twitter:description" content="${escape(metadata.description)}">`;
+    + `<meta name="twitter:description" content="${escape(metadata.description)}">`
+    + (metadata.keywords?.length ? `<meta name="keywords" content="${escape(metadata.keywords.join(', '))}">` : '');
   return html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
-    .replace(/<meta\b(?=[^>]*\b(?:name|property)\s*=\s*["'](?:description|og:title|og:description|twitter:title|twitter:description)["'])[^>]*>/gi, '')
+    .replace(/<meta\b(?=[^>]*\b(?:name|property)\s*=\s*["'](?:description|keywords|og:title|og:description|twitter:title|twitter:description)["'])[^>]*>/gi, '')
     .replace('</head>', `${tags}</head>`);
 }
 
@@ -60,7 +61,7 @@ export async function renderPageMetadata({ request, env, next }, fetchTeam = fet
       if (!Array.isArray(coverage.teams)) throw new Error('Invalid public team coverage response');
       const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamRoute[1], item.name));
       if (!team) return new Response('Team not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-      metadata = teamMetadata(team.name, teamRoute[2] || 'hub');
+      metadata = teamMetadata(team.name, teamRoute[2] || 'hub', team.current_league);
       if (!metadata) throw new Error('Team response has no name');
       if (teamRoute[2] === 'community' && teamRoute[3]) {
         const discussion = await fetchTeam(`${apiBase.replace(/\/$/, '')}/api/teams/${encodeURIComponent(teamRoute[1])}/hub/discussions/${encodeURIComponent(teamRoute[3])}?page=1&limit=1`, {

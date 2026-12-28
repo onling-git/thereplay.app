@@ -20,7 +20,7 @@ export default function RouteMetadataCleanup() {
       return;
     }
     previousPath.current = pathname;
-    setPageMetadata(staticMetadata(pathname) || HOME_METADATA);
+    setPageMetadata(staticMetadata(pathname) || { ...HOME_METADATA, keywords: [] });
     if (!/^\/[^/]+\/match\/[^/]+\/(?:live|report)\/?$/.test(pathname)) {
       document.querySelectorAll('meta[property="og:url"]').forEach(node => node.remove());
       const og = document.createElement('meta');

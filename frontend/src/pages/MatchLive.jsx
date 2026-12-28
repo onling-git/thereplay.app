@@ -721,7 +721,7 @@ export default function MatchLive() {
 
   return (
     <div className="match-live">
-      {canonicalUrl && <PageMetadata key={`${teamSlug}:${matchId}`} metadata={liveMetadata(matchSnapshot.teams.home?.team_name, matchSnapshot.teams.away?.team_name, canonicalTeam?.team_name)} />}
+      {canonicalUrl && <PageMetadata key={`${teamSlug}:${matchId}`} metadata={liveMetadata(matchSnapshot.teams.home?.team_name, matchSnapshot.teams.away?.team_name, canonicalTeam?.team_name, matchSnapshot.match_info?.league?.name || matchSnapshot.league?.name || matchSnapshot.competition?.name)} />}
       <LiveMatchStructuredData
         matchId={matchId}
         clear={matchSchemaError}

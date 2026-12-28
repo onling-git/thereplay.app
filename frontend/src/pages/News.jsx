@@ -52,7 +52,7 @@ const News = () => {
         if (!Array.isArray(coverage?.teams)) throw new Error('Invalid public team coverage response');
         const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, teamSlug, item.name));
         if (!team?.name) throw new Error(`Team not found in public coverage: ${teamSlug}`);
-        if (active) setMetadataTeam({ slug: teamSlug, name: team.name });
+        if (active) setMetadataTeam({ slug: teamSlug, name: team.name, league: team.current_league });
       }).catch(error => console.error("Error loading team news metadata:", error));
     }
     return () => { active = false; };
@@ -154,7 +154,7 @@ const News = () => {
 
   return (
     <div>
-      {metadataTeam?.slug === teamSlug && <PageMetadata key={teamSlug} metadata={teamMetadata(metadataTeam.name, 'news')} />}
+      {metadataTeam?.slug === teamSlug && <PageMetadata key={teamSlug} metadata={teamMetadata(metadataTeam.name, 'news', metadataTeam.league)} />}
       <NewsStructuredData
         teamSlug={teamSlug}
         collection={!error && loadedKey === `${teamSlug || ''}:${selectedLeague}` ? collection : null}

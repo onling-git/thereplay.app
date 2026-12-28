@@ -23,7 +23,7 @@ jest.mock('../api', () => ({
       home: { team_slug: 'southampton', team_name: 'Southampton' },
       away: { team_slug: 'portsmouth', team_name: 'Portsmouth' },
     },
-    score: { home: 1, away: 0 }, match_info: {}, match_status: { short_name: 'FT' }, events: [], comments: [],
+    score: { home: 1, away: 0 }, match_info: { league: { name: 'FA Cup' } }, match_status: { short_name: 'FT' }, events: [], comments: [],
   }),
   getTeamSnapshot: async () => ({}),
   getMatchSchema: async () => ({
@@ -48,6 +48,7 @@ test('switches between live and report metadata without duplicates', async () =>
     ok: true, text: async () => JSON.stringify({
       match_id: 123, home_team: 'Southampton', away_team: 'Portsmouth',
       home_team_slug: 'southampton',
+      competition_name: 'FA Cup',
       report: { team_slug: 'portsmouth', match_id: 123, generated: { headline: 'Away report' } },
     }),
   });
@@ -66,16 +67,23 @@ test('switches between live and report metadata without duplicates', async () =>
       </MemoryRouter>
     );
     await waitFor(() => expect(canonical()).toBe('https://thereplay.app/southampton/match/123/live'));
+    await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
+      .toBe('Southampton vs Portsmouth, Southampton vs Portsmouth live score, FA Cup'));
     fireEvent.click(screen.getByRole('link', { name: 'Live', exact: true }));
     await waitFor(() => expect(screen.getByRole('link', { name: /Back to team HUB/ }))
       .toHaveAttribute('href', '/southampton'));
     expect(canonical()).toBe('https://thereplay.app/southampton/match/123/live');
     fireEvent.click(screen.getByRole('link', { name: 'Report' }));
     await waitFor(() => expect(canonical()).toBe('https://thereplay.app/portsmouth/match/123/report'));
+    await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
+      .toBe('Southampton vs Portsmouth match report, FA Cup match report'));
+    expect(document.querySelectorAll('meta[name="keywords"]')).toHaveLength(1);
     expect(openGraph()).toBe(canonical());
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
     fireEvent.click(screen.getByRole('link', { name: 'Live', exact: true }));
     await waitFor(() => expect(canonical()).toBe('https://thereplay.app/southampton/match/123/live'));
+    await waitFor(() => expect(document.querySelector('meta[name="keywords"]')?.content)
+      .toBe('Southampton vs Portsmouth, Southampton vs Portsmouth live score, FA Cup'));
     expect(openGraph()).toBe(canonical());
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   } finally {

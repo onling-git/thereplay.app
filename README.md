@@ -393,6 +393,13 @@ uses the public coverage endpoint; an unsupported team returns 404 and an
 unavailable endpoint returns 503 rather than indexing generic metadata.
 Google's displayed titles and snippets can still differ.
 
+Keyword tags are page-specific in initial HTML and client navigation. Team hub
+and news keywords use the team's current domestic-league membership from public
+coverage; ambiguous or unavailable memberships omit the league. Match keywords
+use the fixture's own competition, including for historic and cup matches.
+Private and policy routes omit the tag. Google does not use keyword meta tags
+for search indexing or ranking.
+
 The default 20-item general/team news responses persist only their newest
 genuinely dated visible item's timestamp in `NewsCollectionSnapshot`.
 Undated, future-dated or empty collections omit `lastmod`; RSS parser fallback

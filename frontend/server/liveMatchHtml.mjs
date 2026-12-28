@@ -24,7 +24,7 @@ export async function renderLiveMatchHtml({ request, env, next }, fetchSchema = 
         headers: { ...Object.fromEntries(response.headers), 'Cache-Control': 'no-store' },
       });
     }
-    const { graph, matchUrl } = await schemaResponse.json();
+    const { graph, matchUrl, competition_name } = await schemaResponse.json();
     const canonical = new URL(matchUrl);
     const canonicalRoute = canonical.pathname.match(/^\/[^/]+\/match\/([0-9]+)\/live$/);
     if (!graph?.['@graph'] || canonical.origin !== 'https://thereplay.app'
@@ -38,7 +38,7 @@ export async function renderLiveMatchHtml({ request, env, next }, fetchSchema = 
     const away = event?.awayTeam;
     const canonicalTeam = home?.['@id']?.replace(/\/$/, '') === `${canonical.origin}/${canonical.pathname.split('/')[1]}`
       ? home : away;
-    const metadata = liveMetadata(home?.name, away?.name, canonicalTeam?.name);
+    const metadata = liveMetadata(home?.name, away?.name, canonicalTeam?.name, competition_name);
     const html = injectPageMetadata(await response.text(), metadata)
       .replace(/<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>/gi, '')
       .replace(/<meta\b(?=[^>]*\bproperty\s*=\s*["']og:url["'])[^>]*>/gi, '');

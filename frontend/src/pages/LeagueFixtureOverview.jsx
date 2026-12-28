@@ -28,6 +28,7 @@ const LeagueFixtureOverview = () => {
     const league = leagues.find(l => l.id === parseInt(leagueId));
     return league ? league.name : `League ${leagueId}`;
   };
+  const knownLeague = leagues.find(l => l.id === parseInt(leagueId));
 
   // Format match time with proper timezone handling
   const formatMatchTime = (match) => {
@@ -120,7 +121,7 @@ const LeagueFixtureOverview = () => {
   if (loading) {
     return (
       <div>
-        <PageMetadata key={leagueId} metadata={leagueMetadata(getLeagueName())} />
+        {knownLeague && <PageMetadata key={leagueId} metadata={leagueMetadata(knownLeague.name)} />}
         <Header />
         <div className="league-fixtures-loading">Loading fixtures...</div>
         <FooterNav />
@@ -130,6 +131,7 @@ const LeagueFixtureOverview = () => {
 
   return (
     <div>
+      {knownLeague && <PageMetadata key={leagueId} metadata={leagueMetadata(knownLeague.name)} />}
       <Header />
       <div className="league-fixtures">
         {/* Header Ad */}

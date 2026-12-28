@@ -19,10 +19,46 @@ test('builders produce consistent match titles, truthful scores and full sentenc
     report: { generated: { headline: 'A late winner', summary_paragraphs: ['The hosts scored late. Another sentence.'] } } };
   assert.deepEqual(reportMetadata(data), {
     title: 'A late winner | The Replay', description: 'Southampton 2–1 Portsmouth: The hosts scored late.',
+    keywords: ['Southampton vs Portsmouth match report'],
   });
   assert.match(reportMetadata({ ...data, home_score: null }).description, /^Southampton vs Portsmouth:/);
   assert.match(reportMetadata({ ...data, report: 'An incomplete sentence' }).description, /Read the Southampton vs Portsmouth match report/);
   assert.equal(teamMetadata('Newcastle United').title, 'Newcastle United Hub | The Replay');
+});
+
+test('keywords follow page type and omit unknown leagues', () => {
+  assert.deepEqual(teamMetadata('Southampton', 'hub', 'Championship').keywords, ['Southampton hub', 'Championship']);
+  assert.deepEqual(teamMetadata('Southampton', 'news', 'Championship').keywords, ['Southampton news', 'Championship news']);
+  assert.deepEqual(teamMetadata('Southampton', 'hub').keywords, ['Southampton hub']);
+  assert.deepEqual(liveMetadata('Southampton', 'Portsmouth', 'Southampton', 'FA Cup').keywords,
+    ['Southampton vs Portsmouth', 'Southampton vs Portsmouth live score', 'FA Cup']);
+  assert.deepEqual(reportMetadata({ home_team: 'Southampton', away_team: 'Portsmouth', competition_name: 'FA Cup' }).keywords,
+    ['Southampton vs Portsmouth match report', 'FA Cup match report']);
+});
+
+test('initial metadata replaces stale keywords and removes them where not needed', () => {
+  const html = '<head><meta name="keywords" content="old"><meta name="keywords" content="duplicate"></head>';
+  const updated = injectPageMetadata(html, { title: 'Title', description: 'Description', keywords: ['A & B', 'News'] });
+  assert.equal((updated.match(/name="keywords"/g) || []).length, 1);
+  assert.match(updated, /content="A &amp; B, News"/);
+  assert.doesNotMatch(injectPageMetadata(html, { title: 'Title', description: 'Description' }), /name="keywords"/);
+});
+
+test('initial team, live and report keywords use the matching authoritative competition', async () => {
+  const fetchTeam = async () => Response.json({ teams: [{ slug: 'southampton', name: 'Southampton', current_league: 'Championship' }] });
+  for (const [path, expected] of [['/southampton', 'Southampton hub, Championship'], ['/southampton/news', 'Southampton news, Championship news']]) {
+    const response = await renderPageMetadata(context(path), fetchTeam);
+    assert.ok((await response.text()).includes(`name="keywords" content="${expected}"`));
+  }
+  const matchUrl = 'https://thereplay.app/southampton/match/123/live';
+  const graph = { '@graph': [{ '@type': 'SportsEvent',
+    homeTeam: { name: 'Southampton', '@id': 'https://thereplay.app/southampton/' }, awayTeam: { name: 'Portsmouth' } }] };
+  const live = await renderLiveMatchHtml(context('/southampton/match/123/live'),
+    async () => Response.json({ graph, matchUrl, competition_name: 'FA Cup' }));
+  assert.match(await live.text(), /name="keywords" content="Southampton vs Portsmouth, Southampton vs Portsmouth live score, FA Cup"/);
+  const report = await renderReportMatchHtml(context('/southampton/match/123/report'),
+    async () => Response.json({ match_id: 123, home_team: 'Southampton', away_team: 'Portsmouth', competition_name: 'FA Cup', report: 'Report' }));
+  assert.match(await report.text(), /name="keywords" content="Southampton vs Portsmouth match report, FA Cup match report"/);
 });
 
 test('replacement escapes markup and leaves one copy of each title and description', () => {

@@ -1,39 +1,43 @@
 export const HOME_METADATA = {
   title: 'The Replay | Your Football Team, Covered',
   description: 'Your ultimate football companion with live scores, match reports, news, fan reactions and premium football statistics, plus the season at a glance.',
+  keywords: ['The Replay', 'football coverage', 'football teams', 'football news', 'match reports'],
 };
 
 const text = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
 
-export function teamMetadata(name, section = 'hub') {
+export function teamMetadata(name, section = 'hub', leagueName) {
   const team = text(name);
+  const league = text(leagueName);
   if (!team) return null;
-  if (section === 'news') return { title: `${team} News | The Replay`, description: `The latest ${team} news and match reports on The Replay.` };
-  if (section === 'community') return { title: `${team} Community | The Replay`, description: `Explore discussions in the ${team} community on The Replay.` };
-  return { title: `${team} Hub | The Replay`, description: `Follow ${team} fixtures, match reports, news and season statistics on The Replay.` };
+  if (section === 'news') return { title: `${team} News | The Replay`, description: `The latest ${team} news and match reports on The Replay.`, keywords: [`${team} news`, ...(league ? [`${league} news`] : [])] };
+  if (section === 'community') return { title: `${team} Community | The Replay`, description: `Explore discussions in the ${team} community on The Replay.`, keywords: [`${team} community`, `${team} fan discussions`] };
+  return { title: `${team} Hub | The Replay`, description: `Follow ${team} fixtures, match reports, news and season statistics on The Replay.`, keywords: [`${team} hub`, ...(league ? [league] : [])] };
 }
 
 export function discussionMetadata(teamName, headline) {
   const team = text(teamName);
   const title = text(headline);
   if (!team || !title) return null;
-  return { title: `${title} | ${team} Community | The Replay`, description: `Read "${title}" in the ${team} community on The Replay.` };
+  return { title: `${title} | ${team} Community | The Replay`, description: `Read "${title}" in the ${team} community on The Replay.`, keywords: [`${team} discussion`, `${team} community`] };
 }
 
 export function leagueMetadata(name) {
   const league = text(name);
   if (!league) return null;
-  return { title: `${league} Fixtures | The Replay`, description: `Browse ${league} fixtures and match coverage on The Replay.` };
+  return { title: `${league} Fixtures | The Replay`, description: `Browse ${league} fixtures and match coverage on The Replay.`, keywords: [`${league} fixtures`, `${league} match schedule`] };
 }
 
-export function liveMetadata(home, away, canonicalTeam) {
+export function liveMetadata(home, away, canonicalTeam, competitionName) {
   home = text(home);
   away = text(away);
   canonicalTeam = text(canonicalTeam);
+  const competition = text(competitionName);
   if (!home || !away || !canonicalTeam) return null;
   return {
     title: `${canonicalTeam}: ${home} vs ${away} coverage | The Replay`,
     description: `Follow ${home} vs ${away} in the match centre, with scores, match updates and statistics on The Replay.`,
+    keywords: [`${home} vs ${away}`, `${home} vs ${away} live score`, ...(competition ? [competition] : [])],
   };
 }
 
@@ -54,14 +58,16 @@ export function reportMetadata(data) {
   const prefix = `${fixture}: `;
   const description = sentence && (prefix.length + sentence.length <= 180)
     ? `${prefix}${sentence}` : `Read the ${home} vs ${away} match report on The Replay${hasScore ? `, following a ${data.home_score}–${data.away_score} result` : ''}.`;
-  return { title: `${headline || `${home} vs ${away} Match Report`} | The Replay`, description };
+  const competition = text(data.competition_name);
+  return { title: `${headline || `${home} vs ${away} Match Report`} | The Replay`, description,
+    keywords: [`${home} vs ${away} match report`, ...(competition ? [`${competition} match report`] : [])] };
 }
 
 const staticPages = {
   '/': HOME_METADATA,
-  '/teams': { title: 'Football Teams | The Replay', description: 'Explore football team hubs on The Replay.' },
-  '/fixtures': { title: 'Football Fixtures | The Replay', description: 'Browse football fixtures and match coverage on The Replay.' },
-  '/news': { title: 'Football News | The Replay', description: 'Discover the latest football news and match reports on The Replay.' },
+  '/teams': { title: 'Football Teams | The Replay', description: 'Explore football team hubs on The Replay.', keywords: ['football teams', 'football clubs', 'team hubs'] },
+  '/fixtures': { title: 'Football Fixtures | The Replay', description: 'Browse football fixtures and match coverage on The Replay.', keywords: ['football fixtures', 'upcoming football matches', 'match schedule'] },
+  '/news': { title: 'Football News | The Replay', description: 'Discover the latest football news and match reports on The Replay.', keywords: ['football news', 'football match reports'] },
   '/privacy-policy': { title: 'Privacy Policy | The Replay', description: 'Read The Replay privacy policy.' },
   '/terms-of-service': { title: 'Terms of Service | The Replay', description: 'Read The Replay terms of service.' },
   '/cookie-policy': { title: 'Cookie Policy | The Replay', description: 'Read The Replay cookie policy.' },
@@ -79,5 +85,5 @@ const staticPages = {
 export function staticMetadata(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   const league = path.match(/^\/league\/([0-9]+)\/fixtures$/);
-  return staticPages[path] || (league ? leagueMetadata(`League ${league[1]}`) : null);
+  return staticPages[path] || (league ? { ...leagueMetadata(`League ${league[1]}`), keywords: [] } : null);
 }
