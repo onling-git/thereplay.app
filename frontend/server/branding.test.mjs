@@ -23,3 +23,11 @@ test('social and application branding use Replay images with the advertised size
     assert.equal(icon.sizes, `${image.readUInt32BE(16)}x${image.readUInt32BE(20)}`);
   }
 });
+
+test('Bing verification tag is present once in the initial document head', async () => {
+  const html = await publicFile('index.html').then(buffer => buffer.toString());
+  const head = html.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
+  assert.ok(head);
+  assert.equal((html.match(/name="msvalidate\.01"/g) || []).length, 1);
+  assert.match(head, /<meta name="msvalidate\.01" content="9D105FF0806587974B5FA538F27DBB1F"\s*\/>/);
+});
