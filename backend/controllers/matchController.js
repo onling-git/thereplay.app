@@ -175,7 +175,8 @@ exports.getMatchReport = async (req, res) => {
         date: 1,
         status: 1,
         match_status: 1,
-        'match_info.league.id': 1
+        'match_info.league.id': 1,
+        'match_info.league.name': 1
       }
     ).lean();
 
@@ -198,6 +199,7 @@ exports.getMatchReport = async (req, res) => {
       match_id: match.match_id,
       home_team: match.teams?.home?.team_name,
       away_team: match.teams?.away?.team_name,
+      competition_name: match.match_info?.league?.name || match.league?.name || match.competition?.name || null,
       home_team_slug: match.teams?.home?.team_slug,
       away_team_slug: match.teams?.away?.team_slug,
       home_team_supported: req.coverage.teamIds.some(id => String(id) === String(match.teams?.home?.team_id)),
@@ -485,6 +487,7 @@ exports.getMatchSchema = async (req, res) => {
       schema,
       graph,
       matchUrl,
+      competition_name: match.match_info?.league?.name || match.league?.name || match.competition?.name || null,
       generated_at: new Date().toISOString()
     });
   } catch (err) {

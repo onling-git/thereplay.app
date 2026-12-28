@@ -11,7 +11,10 @@ router.get('/countries', getCountries);
 router.get('/coverage', (req, res) => res.json({
   teamIds: req.coverage.teamIds,
   competitionIds: req.coverage.competitionIds,
-  teams: req.coverage.teams.map(team => ({ ...team, supported: true }))
+  teams: req.coverage.teams.map(team => ({
+    ...team, supported: true,
+    current_league: req.coverage.currentTeamLeagues?.[team.id] || null
+  }))
 }));
 
 // list teams (public)

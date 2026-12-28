@@ -178,7 +178,7 @@ test('both report perspectives fetch the same canonical server schema', async (t
   const Team = require('./models/Team');
   const { getMatchSchema } = require('./controllers/matchController');
   const graph = buildLiveMatchGraph(fixture);
-  const frozen = { ...fixture, teams: {
+  const frozen = { ...fixture, match_info: { ...fixture.match_info, league: { id: 24, name: 'FA Cup' } }, teams: {
     home: { ...fixture.teams.home, team_id: 1 },
     away: { ...fixture.teams.away, team_id: 2 },
   }, structured_data: graph, structured_data_frozen_at: new Date() };
@@ -200,8 +200,30 @@ test('both report perspectives fetch the same canonical server schema', async (t
   }
   assert.equal(responses[0].matchUrl, responses[1].matchUrl);
   assert.equal(responses[0].matchUrl, 'https://thereplay.app/southampton/match/19729063/live');
+  assert.equal(responses[0].competition_name, 'FA Cup');
   assert.deepEqual(responses[0].graph, responses[1].graph);
   assert.ok(responses[0].schema.includes('application/ld+json'));
+});
+
+test('report response includes the fixture competition from the selected match fields', async t => {
+  const Team = require('./models/Team');
+  const { getMatchReport } = require('./controllers/matchController');
+  t.mock.method(Team, 'findOne', () => ({ lean: async () => ({ name: 'Southampton' }) }));
+  t.mock.method(Match, 'findOne', (query, projection) => {
+    assert.equal(projection['match_info.league.name'], 1);
+    return { lean: async () => ({
+      match_id: 123, match_info: { league: { id: 24, name: 'FA Cup' } },
+      teams: { home: { team_name: 'Southampton', team_id: 1 }, away: { team_name: 'Portsmouth', team_id: 2 } },
+      reports: { home: 'A report' },
+    }) };
+  });
+  let response;
+  await getMatchReport({ params: { teamName: 'southampton', matchId: '123' }, coverage: { teamIds: [1, 2], reportCompetitionIds: [24] } }, {
+    json: body => { response = body; },
+    status: () => { throw new Error('Unexpected controller failure'); },
+  });
+  assert.equal(response.competition_name, 'FA Cup');
+  assert.equal(response.report, 'A report');
 });
 
 test('team home venue is fetched from Sportmonks then cached, not inferred from fixtures', async (t) => {

@@ -7,7 +7,7 @@ const policy = require('./services/coveragePolicy');
 
 afterEach(() => mock.restoreAll());
 
-function setup({ initialized = true, enabledCountry = true, leagues, members = [] } = {}) {
+function setup({ initialized = true, enabledCountry = true, leagues, members = [], expectedMembershipQueries = [{ league_id: 8, season_id: 100 }] } = {}) {
   mock.method(require('./models/CoverageConfig'), 'findById', () => ({ lean: async () => ({ initialized }) }));
   mock.method(League, 'find', () => ({ lean: async () => leagues || [
     { id: 8, country_id: 462, coverage_role: 'league', current_season_id: 100, reports_enabled: true },
@@ -15,7 +15,7 @@ function setup({ initialized = true, enabledCountry = true, leagues, members = [
   ] }));
   mock.method(Country, 'find', () => ({ select() { return this; }, lean: async () => enabledCountry ? [{ id: 462 }] : [] }));
   mock.method(require('./models/TeamMembership'), 'find', filter => {
-    assert.deepEqual(filter.$or, [{ league_id: 8, season_id: 100 }]);
+    assert.deepEqual(filter.$or, expectedMembershipQueries);
     assert.equal(filter.active, true);
     return { lean: async () => members };
   });
@@ -25,6 +25,25 @@ function setup({ initialized = true, enabledCountry = true, leagues, members = [
 test('uninitialized coverage fails closed, never enables worldwide defaults', async () => {
   setup({ initialized: false });
   await assert.rejects(policy.getCoverage(), { status: 503 });
+});
+
+test('team league metadata uses current domestic memberships and omits ambiguous teams', async () => {
+  setup({
+    leagues: [
+      { id: 8, name: 'Premier League', country_id: 462, coverage_role: 'league', current_season_id: 100 },
+      { id: 9, name: 'Championship', country_id: 462, coverage_role: 'league', current_season_id: 101 },
+      { id: 24, name: 'FA Cup', country_id: 462, coverage_role: 'competition', current_season_id: 102 },
+    ],
+    expectedMembershipQueries: [{ league_id: 8, season_id: 100 }, { league_id: 9, season_id: 101 }],
+    members: [
+      { team_id: 1, league_id: 9, season_id: 101 },
+      { team_id: 2, league_id: 8, season_id: 100 },
+      { team_id: 2, league_id: 9, season_id: 101 },
+    ],
+  });
+  const coverage = await policy.getCoverage();
+  assert.deepEqual(coverage.currentTeamLeagues, { 1: 'Championship' });
+  assert.deepEqual(coverage.teamIds, [1, 2]);
 });
 
 test('membership, not club country, defines public clubs; cups do not add opponents', async () => {

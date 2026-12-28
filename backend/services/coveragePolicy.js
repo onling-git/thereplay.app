@@ -25,8 +25,19 @@ async function getCoverage() {
     : [];
   const teamIds = [...new Set(memberships.map(member => Number(member.team_id)))];
   const teams = teamIds.length ? await Team.find({ id: { $in: teamIds } }).select('id slug name').lean() : [];
+  const leaguesById = new Map(domestic.map(league => [Number(league.id), league]));
+  const teamLeagues = {};
+  for (const membership of memberships) {
+    const id = Number(membership.team_id);
+    if (!teamLeagues[id]) teamLeagues[id] = new Set();
+    teamLeagues[id].add(Number(membership.league_id));
+  }
+  const currentTeamLeagues = Object.fromEntries(Object.entries(teamLeagues)
+    .filter(([, ids]) => ids.size === 1 && leaguesById.get([...ids][0])?.name)
+    .map(([id, ids]) => [id, leaguesById.get([...ids][0]).name]));
   return {
     initialized: true, teamIds: teams.map(team => Number(team.id)), teams,
+    currentTeamLeagues,
     leagueIds: domestic.map(league => Number(league.id)),
     competitionIds: effective.map(league => Number(league.id)),
     reportCompetitionIds: effective.filter(league => league.reports_enabled).map(league => Number(league.id))

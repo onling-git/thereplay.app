@@ -40,6 +40,20 @@ async function withServer(router, callback) {
   finally { await new Promise(resolve => server.close(resolve)); }
 }
 
+test('public coverage returns the current league only for covered teams', async () => {
+  mock.method(policy, 'getCoverage', async () => ({
+    ...scope, currentTeamLeagues: { 1: 'Championship', 99: 'Premier League' }
+  }));
+  const router = express.Router();
+  router.use('/teams', require('./routes/teamRoutes'));
+  await withServer(router, async base => {
+    const response = await fetch(`${base}/teams/coverage`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(body.teams, [{ id: 1, slug: 'supported', name: 'Supported', supported: true, current_league: 'Championship' }]);
+  });
+});
+
 test('mounted public route checks the resolved stored slug, not the original alias', async () => {
   setup();
   mock.method(Team, 'findOne', () => query(null));
