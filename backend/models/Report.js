@@ -33,6 +33,15 @@ const ReportSchema = new mongoose.Schema({
     }
   },
   status: { type: String, default: 'draft' }, // draft | finalizing | final
+  indexnow: {
+    state: { type: String, enum: ['pending', 'sending', 'submitted', 'failed'] },
+    queued_at: Date,
+    started_at: Date,
+    completed_at: Date,
+    retry_at: Date,
+    attempts: { type: Number, default: 0 },
+    error: String
+  },
   x_publication: {
     state: { type: String, enum: ['pending', 'sending', 'published', 'failed', 'uncertain', 'dry_run'] },
     mode: { type: String, enum: ['live', 'dry-run'] },

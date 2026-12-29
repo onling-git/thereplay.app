@@ -16,6 +16,20 @@ export async function onRequest(context) {
     const { request, env, next } = context;
     const requestUrl = new URL(request.url);
     const production = ['thereplay.app', 'www.thereplay.app'].includes(requestUrl.hostname);
+    if (requestUrl.pathname === '/indexnow-key.txt' && ['GET', 'HEAD'].includes(request.method)) {
+      if (requestUrl.hostname !== 'thereplay.app' || !env.INDEXNOW_KEY) {
+        return new Response('Not found', { status: 404, headers: {
+          'Cache-Control': 'no-store', ...(!production ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
+        } });
+      }
+      if (!/^[a-zA-Z0-9-]{8,128}$/.test(env.INDEXNOW_KEY)) {
+        console.error('Invalid IndexNow verification key configuration');
+        return new Response('IndexNow key unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      }
+      return new Response(request.method === 'HEAD' ? null : env.INDEXNOW_KEY, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
     if (!production && requestUrl.pathname === '/robots.txt' && ['GET', 'HEAD'].includes(request.method)) {
       return new Response(request.method === 'HEAD' ? null : 'User-agent: *\nDisallow: /\n', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }

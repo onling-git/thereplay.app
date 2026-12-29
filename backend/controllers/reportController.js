@@ -1375,6 +1375,13 @@ Instructions:
     await Match.findOneAndUpdate({ match_id: match.match_id }, { $set: set });
   }
 
+  if (require('../services/indexNow').queueEnabled()) {
+    try {
+      await Report.updateOne({ _id: reportDoc._id }, { $set: { indexnow: require('../services/indexNow').pending() } });
+    } catch (error) {
+      console.error('[indexnow] Unable to queue legacy report:', error.message);
+    }
+  }
   return reportDoc;
 }
 

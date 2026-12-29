@@ -58,6 +58,7 @@ async function generateReportV2(req, res) {
  * (Adapts your existing save logic)
  */
 async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
+  const indexNow = require('../services/indexNow');
   // Fetch match to get additional context
   const match = await Match.findOne({ match_id: Number(matchId) }).lean();
   if (!match) throw new Error('Match not found for save');
@@ -101,6 +102,7 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     existingReport.competition = report.competition;
     existingReport.meta = report.meta;
     existingReport.updated_at = new Date();
+    if (indexNow.queueEnabled()) existingReport.indexnow = indexNow.pending();
     
     // ALSO update generated.* fields for frontend backward compatibility
     existingReport.generated = existingReport.generated || {};
@@ -189,6 +191,7 @@ async function saveReportToDatabase({ report, matchId, teamSlug, metadata }) {
     },
     
     meta: report.meta,
+    ...(indexNow.queueEnabled() ? { indexnow: indexNow.pending() } : {}),
     ...(xPublication ? { x_publication: xPublication } : {}),
     json_ld: jsonLd,
     keywords: keywords,

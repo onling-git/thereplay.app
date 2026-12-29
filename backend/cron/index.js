@@ -624,6 +624,16 @@ function startCrons() {
   }
 
   scheduledTasks.push(cron.schedule('* * * * *', async () => {
+    await runIfNotRunning('indexnow', async () => {
+      try {
+        await require('../services/indexNow').processPendingReports();
+      } catch (error) {
+        console.error('[indexnow] Worker failed:', error.message);
+      }
+    });
+  }));
+
+  scheduledTasks.push(cron.schedule('* * * * *', async () => {
     await runIfNotRunning('x-report-publication', async () => {
       try {
         await require('../services/xReportPublisher').processPendingReports();

@@ -436,6 +436,31 @@ Cloudflare Pages middleware retains blocking robots.txt and `X-Robots-Tag`
 headers for staging/preview hosts. Sitemap submission is not part of this change;
 the production index can be submitted to search engines later.
 
+## IndexNow for reports
+
+Report publication and regeneration can notify IndexNow using the same public,
+team-perspective report URLs as the reports sitemap. The worker verifies public
+coverage and the match's report reference before submitting; staging drafts and
+live match updates are not submitted. IndexNow notifies participating search
+engines of a change; it does not guarantee crawling or indexing.
+
+To enable in production, generate an IndexNow key of 8-128 letters, digits or
+hyphens. Configure the same `INDEXNOW_KEY` in Cloudflare Pages production and
+the production Railway backend. Deploy both services and confirm
+`https://thereplay.app/indexnow-key.txt` returns the exact key as plain text.
+Then set `INDEXNOW_ENABLED=true` and `ENABLE_CRON=true` on the production
+backend. The worker also requires `NODE_ENV=production` and
+`RAILWAY_ENVIRONMENT_NAME=production`. Never enable it in staging. The key is
+an ownership verification value that search engines can retrieve publicly;
+do not commit it to the repository.
+
+After enabling, new or regenerated reports are queued in the report document.
+The worker checks the queue every minute, retries transient failures and rate
+limits with backoff, and records the submission state and errors in `indexnow`.
+Permanent errors or eight failed attempts are logged and marked failed; fix the
+configuration and regenerate the report to queue it again. Existing reports are
+not bulk submitted on activation. Monitor production logs for `[indexnow]`.
+
 ## Tech Stack
 
 ### Public policies
