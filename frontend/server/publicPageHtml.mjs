@@ -1,6 +1,6 @@
 import { pagesApiBase } from './pagesApiBase.mjs';
 import { getMatchUrl } from '../src/utils/matchUrl.mjs';
-import { toPublicTeamSlug } from '../src/utils/teamSlug.mjs';
+import { samePublicTeamSlug, toPublicTeamSlug } from '../src/utils/teamSlug.mjs';
 
 const escape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -52,7 +52,7 @@ function discussionComments(comments) {
   }).join('');
 }
 
-function community(data, slug, id) {
+function community(data, slug, id, teamName) {
   if (id) {
     const discussion = data?.data?.discussion;
     if (!discussion || discussion.isHidden || !Array.isArray(data?.data?.comments)) {
@@ -65,7 +65,7 @@ function community(data, slug, id) {
   if (!Array.isArray(data?.data?.discussions)) throw new Error('Invalid discussions response');
   const items = data.data.discussions.filter(item => !item.isHidden && !item.isDeleted && item._id)
     .map(item => `<li>${link(`/${slug}/community/${encodeURIComponent(item._id)}`, item.title)}<p>${escape(item.body)}</p><p>${escape(item.authorSnapshot?.displayName || 'User')}</p></li>`).join('');
-  return `<h1>${escape(slug.replace(/-/g, ' '))} Community</h1><p>${link(`/${slug}`, 'Team hub')}</p>${items ? `<ul>${items}</ul>` : '<p>No discussions yet.</p>'}`;
+  return `<h1>${escape(teamName)} Community</h1><p>${link(`/${slug}`, 'Team hub')}</p>${items ? `<ul>${items}</ul>` : '<p>No discussions yet.</p>'}`;
 }
 
 function reportContent(data, slug, id) {
@@ -165,7 +165,23 @@ export async function renderPublicPageHtml({ request, env, next, publicPageData 
     } else if (forum) {
       const [, slug, id] = forum;
       const suffix = id ? `/${encodeURIComponent(id)}?page=1&limit=20` : '?page=1&limit=5&sort=active';
-      content = community(await read(`/api/teams/${encodeURIComponent(slug)}/hub/discussions${suffix}`), slug, id);
+      const [discussions, coverage] = await Promise.all([
+        read(`/api/teams/${encodeURIComponent(slug)}/hub/discussions${suffix}`),
+        id ? Promise.resolve(null) : read('/api/teams/coverage'),
+      ]);
+      let teamName;
+      if (!id) {
+        if (!Array.isArray(coverage?.teams)) throw new Error('Invalid public team coverage response');
+        const team = coverage.teams.find(item => samePublicTeamSlug(item.slug, slug, item.name));
+        if (!team?.name) {
+          const error = new Error('Team not found in public coverage');
+          error.status = 404;
+          throw error;
+        }
+        teamName = team.name;
+        if (publicPageData) publicPageData.teamCoverage = coverage;
+      }
+      content = community(discussions, slug, id, teamName);
     } else if (fixtures) {
       const date = new Date().toISOString().slice(0, 10);
       content = fixtureList(await read(`/api/fixtures?date=${date}&limit=100&offset=0`));

@@ -75,12 +75,36 @@ test('community content is escaped and omits hidden or deleted material while re
   assert.match(html, /&lt;Discussion&gt;/);
   assert.match(html, /Public reply/);
   assert.doesNotMatch(html, /secret/);
-  const listing = await renderPublicPageHtml(context('/southampton/community'), async () => Response.json({
-    data: { discussions: [{ _id: 'abc', title: 'Topic', body: 'Body' }, { _id: 'bad', title: 'Hidden', isHidden: true }] },
-  }));
+  const listing = await renderPublicPageHtml(context('/southampton/community'), async url => Response.json(
+    url.endsWith('/api/teams/coverage')
+      ? { teams: [{ slug: 'southampton', name: 'Southampton' }] }
+      : { data: { discussions: [{ _id: 'abc', title: 'Topic', body: 'Body' }, { _id: 'bad', title: 'Hidden', isHidden: true }] } }
+  ));
   const listHtml = await listing.text();
+  assert.match(listHtml, /<h1>Southampton Community<\/h1>/);
   assert.match(listHtml, /href="\/southampton\/community\/abc"/);
   assert.doesNotMatch(listHtml, /Hidden/);
+});
+
+test('community initial heading uses the authoritative name and shares coverage', async () => {
+  const ctx = context('/afc-bournemouth/community');
+  ctx.publicPageData = {};
+  const coverage = { teams: [{ slug: 'afc-bournemouth', name: 'AFC Bournemouth' }] };
+  const response = await renderPublicPageHtml(ctx, async url => Response.json(
+    url.endsWith('/api/teams/coverage') ? coverage : { data: { discussions: [] } }
+  ));
+  assert.match(await response.text(), /<h1>AFC Bournemouth Community<\/h1>/);
+  assert.deepEqual(ctx.publicPageData.teamCoverage, coverage);
+});
+
+test('community initial HTML does not succeed with missing or unavailable team coverage', async t => {
+  t.mock.method(console, 'error', () => {});
+  const missing = await renderPublicPageHtml(context('/missing/community'), async url =>
+    Response.json(url.endsWith('/api/teams/coverage') ? { teams: [] } : { data: { discussions: [] } }));
+  assert.equal(missing.status, 404);
+  const unavailable = await renderPublicPageHtml(context('/southampton/community'), async url =>
+    url.endsWith('/api/teams/coverage') ? new Response('', { status: 503 }) : Response.json({ data: { discussions: [] } }));
+  assert.equal(unavailable.status, 503);
 });
 
 test('fixture pages include real fixture and supported-team links and handle empty dates', async () => {

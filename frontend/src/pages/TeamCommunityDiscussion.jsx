@@ -21,12 +21,13 @@ const TeamCommunityDiscussion = () => {
     return () => { active = false; };
   }, [teamSlug]);
   const teamName = team?.slug === teamSlug ? team.name : null;
+  const displayName = teamName || teamSlug.replace(/-/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase());
 
   if (!discussionId) {
     return (
       <div className="team-overview">
         {teamName && <PageMetadata key={`metadata:${teamSlug}`} metadata={teamMetadata(teamName, 'community')} />}
-        <h1>{teamSlug.replace(/-/g, ' ')} Community</h1>
+        <h1>{displayName} Community</h1>
         <Link to={`/${teamSlug}`} className="card-link">Back to team hub</Link>
         <TeamHubCommunitySection key={teamSlug} teamSlug={teamSlug} />
       </div>

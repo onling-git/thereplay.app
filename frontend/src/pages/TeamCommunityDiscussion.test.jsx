@@ -15,6 +15,7 @@ jest.mock('../api', () => ({ getTeamCoverage: jest.fn() }));
 beforeEach(() => {
   getTeamCoverage.mockResolvedValue({ teams: [
     { slug: 'manchester-city', name: 'Manchester City' }, { slug: 'arsenal', name: 'Arsenal' },
+    { slug: 'afc-bournemouth', name: 'AFC Bournemouth' },
   ] });
 });
 
@@ -22,10 +23,16 @@ test('opens the community list for the team in the URL', async () => {
   useParams.mockReturnValue({ teamSlug: 'manchester-city' });
   render(<TeamCommunityDiscussion />);
 
-  expect(screen.getByRole('heading', { name: 'manchester city Community' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Manchester City Community' })).toBeInTheDocument();
   expect(screen.getByText('Discussions for manchester-city')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Back to team hub' })).toHaveAttribute('href', '/manchester-city');
   await waitFor(() => expect(document.title).toBe('Manchester City Community | The Replay'));
+});
+
+test('uses the authoritative team name for the community heading', async () => {
+  useParams.mockReturnValue({ teamSlug: 'afc-bournemouth' });
+  render(<TeamCommunityDiscussion />);
+  expect(await screen.findByRole('heading', { name: 'AFC Bournemouth Community' })).toBeInTheDocument();
 });
 
 test('preserves individual team discussion pages', async () => {
