@@ -2,12 +2,14 @@
 const axios = require('axios');
 
 class TwitterService {
-  constructor() {
-    this.baseURL = 'https://api.twitterapi.io';
-    this.apiKey = process.env.TWITTERAPI_KEY;
+  constructor(blipbirdKey) {
+    this.source = blipbirdKey ? 'blipbird' : 'twitterapi.io';
+    this.baseURL = blipbirdKey ? 'https://api.blipbird.com' : 'https://api.twitterapi.io';
+    this.apiKey = blipbirdKey || process.env.TWITTERAPI_KEY;
+    this.userPath = blipbirdKey ? '/twitter/user/info' : '/twitter/user/by_username';
     
-    if (!this.apiKey) {
-      console.warn('⚠️ TWITTERAPI_KEY not set in environment variables');
+    if (!this.apiKey && !process.env.BLIPBIRD_API_KEY?.trim()) {
+      console.warn('⚠️ No X feed key configured');
     }
     
     // Rate limiting tracking
@@ -17,7 +19,7 @@ class TwitterService {
   }
 
   /**
-   * Make a rate-limited request to TwitterAPI.io
+   * Make a rate-limited request to the configured X reader
    */
   async makeRequest(endpoint, params = {}) {
     if (!this.apiKey) {
@@ -41,10 +43,14 @@ class TwitterService {
           'Content-Type': 'application/json'
         },
         params,
+        maxRedirects: 0,
         timeout: 10000 // 10 second timeout
       });
 
       this.lastRequestTime = Date.now();
+      if (response.data?.status === 'error') {
+        throw new Error(response.data.msg || response.data.message || 'X reader rejected request');
+      }
       return response.data;
     } catch (error) {
       console.error('TwitterAPI request failed:', {
@@ -206,6 +212,10 @@ class TwitterService {
     // Execute all searches in parallel
     const results = await Promise.allSettled(searches.map(s => s.promise));
     
+    if (results.every(result => result.status === 'rejected')) {
+      throw results[0].reason;
+    }
+
     // Combine results and remove duplicates, tracking source
     const allTweets = [];
     const seenTweetIds = new Set();
@@ -355,7 +365,7 @@ class TwitterService {
     const cleanUsername = username.replace('@', '');
     
     try {
-      const result = await this.makeRequest('/twitter/user/by_username', {
+      const result = await this.makeRequest(this.userPath, {
         userName: cleanUsername
       });
       
@@ -379,5 +389,10 @@ class TwitterService {
   }
 }
 
-// Export singleton instance
-module.exports = new TwitterService();
+// The reporter provider imports the original client. Opting into feed reads
+// must not enable an extra paid fallback for reporter searches.
+const legacy = new TwitterService();
+const feedKey = process.env.BLIPBIRD_API_KEY?.trim();
+const feed = feedKey ? new TwitterService(feedKey) : legacy;
+module.exports = legacy;
+module.exports.forFeed = () => feed;
